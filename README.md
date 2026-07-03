@@ -1,21 +1,22 @@
 # `xains`
 
-[![PyPI version](https://badge.fury.io/py/xains.svg)](https://badge.fury.io/py/xains)
+[![PyPI version](https://img.shields.io/pypi/v/xains.svg)](https://pypi.org/project/xains/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-brightgreen.svg)](https://opensource.org/licenses/MIT)
 [![Tests](https://github.com/ADMAntwerp/xains/actions/workflows/ci.yml/badge.svg)](https://github.com/ADMAntwerp/xains/actions/workflows/ci.yml)
 
-[![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org)
+[![Python](https://img.shields.io/pypi/pyversions/xains.svg)](https://pypi.org/project/xains/)
 [![Downloads](https://static.pepy.tech/badge/xains)](https://pepy.tech/project/xains)
 
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Last commit](https://img.shields.io/github/last-commit/ADMAntwerp/xains)](https://github.com/ADMAntwerp/xains/commits/master)
+[![Contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg)](https://github.com/ADMAntwerp/xains/issues)
 
 <!-- TODO (add as each service comes online for ADMAntwerp/xains):
 [![codecov](https://codecov.io/gh/ADMAntwerp/xains/branch/master/graph/badge.svg)](https://codecov.io/gh/ADMAntwerp/xains)
 [![Read the Docs](https://readthedocs.org/projects/xains/badge/?version=latest)](https://xains.readthedocs.io/en/latest/)
 -->
 
-`xains` generates explainable AI (XAI) Narratives - hence the name. It turns technical XAI outputs, e.g. SHAP or LIME attributions and counterfactuals, into clear natural-language narrative that makes the explanation of the model's decision understandable to a broad audience.
+`xains` generates explainable AI (XAI) Narratives - hence the name. It turns technical XAI outputs, feature-importance attributions (SHAP or LIME) and counterfactuals (like DiCE), into clear natural-language narrative that makes the model's decision understandable to a broad audience.
 
 ## Installation
 `xains` is intended to work with **Python 3.11 and above**.
