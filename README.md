@@ -186,7 +186,34 @@ llm = xains.OpenAICompatibleProvider(
     model="meta-llama/Llama-3.3-70B-Instruct-Turbo",
     max_tokens=512,
 )
+# Local model on your own GPU via a local server (no API key, no hosted API)
+llm = xains.LocalServerProvider(model="llama3.1", server="ollama")
 ```
+
+### Running local models
+
+Run open models on your own GPU with no hosted API by pointing `xains` at a local OpenAI-compatible server such as [Ollama](https://ollama.com), [vLLM](https://docs.vllm.ai), or LM Studio. The same provider works for both generation and scoring, pass it as `llm=` and `judge_llm=`.
+
+Start a server and pull a model (Ollama shown):
+
+```sh
+ollama serve
+ollama pull llama3.1
+```
+
+Then name your server, or pass an explicit `base_url`:
+
+```python
+import xains
+
+# Named server (resolves to its default local endpoint):
+llm = xains.LocalServerProvider(model="llama3.1", server="ollama")   # or "vllm", "lmstudio"
+
+# Or any OpenAI-compatible endpoint by URL:
+llm = xains.LocalServerProvider(model="qwen2.5", base_url="http://localhost:8000/v1")
+```
+
+Local servers need no API key. This uses the `openai` extra: `pip install "xains[openai]"`.
 
 ## License
 

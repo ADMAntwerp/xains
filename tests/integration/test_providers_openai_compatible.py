@@ -19,6 +19,7 @@ from types import SimpleNamespace
 import pytest
 
 from xains.providers import LLMProvider, LLMResponse
+from xains.providers.local_server import LocalServerProvider
 from xains.providers.openai_compatible import (
     OpenAICompatibleProvider,
     OpenAIProvider,
@@ -215,6 +216,103 @@ def test_openrouter_referer_and_title_passed_as_default_headers(
         "HTTP-Referer": "https://my-app.example",
         "X-Title": "MyApp",
     }
+
+
+# ------------------------------------------------------ LocalServerProvider
+
+
+def test_local_server_provider_resolves_ollama_base_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """server='ollama' -> http://localhost:11434/v1; placeholder API key sent."""
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    ctor_kwargs, _ = _spy_openai(monkeypatch, _fake_response())
+    provider = LocalServerProvider(model="llama3", max_tokens=256, server="ollama")
+    provider.generate("s", "u")
+    assert ctor_kwargs["base_url"] == "http://localhost:11434/v1"
+    assert ctor_kwargs["api_key"] == "not-needed"
+    assert "default_headers" not in ctor_kwargs
+
+
+def test_local_server_provider_resolves_vllm_base_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    ctor_kwargs, _ = _spy_openai(monkeypatch, _fake_response())
+    provider = LocalServerProvider(model="mistral", max_tokens=256, server="vllm")
+    provider.generate("s", "u")
+    assert ctor_kwargs["base_url"] == "http://localhost:8000/v1"
+
+
+def test_local_server_provider_resolves_lmstudio_base_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    ctor_kwargs, _ = _spy_openai(monkeypatch, _fake_response())
+    provider = LocalServerProvider(model="qwen", max_tokens=256, server="lmstudio")
+    provider.generate("s", "u")
+    assert ctor_kwargs["base_url"] == "http://localhost:1234/v1"
+
+
+def test_local_server_provider_explicit_base_url_used_as_is(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Custom base_url (non-preset) is forwarded to the SDK verbatim."""
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    ctor_kwargs, _ = _spy_openai(monkeypatch, _fake_response())
+    provider = LocalServerProvider(model="x", max_tokens=256, base_url="http://box.local:9000/v1")
+    provider.generate("s", "u")
+    assert ctor_kwargs["base_url"] == "http://box.local:9000/v1"
+
+
+def test_local_server_provider_both_server_and_base_url_raises() -> None:
+    with pytest.raises(ValueError, match=r"exactly one of"):
+        LocalServerProvider(model="x", max_tokens=10, server="ollama", base_url="http://x/v1")
+
+
+def test_local_server_provider_neither_server_nor_base_url_raises() -> None:
+    with pytest.raises(ValueError, match=r"exactly one of"):
+        LocalServerProvider(model="x", max_tokens=10)
+
+
+def test_local_server_provider_explicit_api_key_is_honored(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Explicit api_key overrides the placeholder default."""
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    ctor_kwargs, _ = _spy_openai(monkeypatch, _fake_response())
+    provider = LocalServerProvider(
+        model="x", max_tokens=10, server="ollama", api_key="explicit-local-key"
+    )
+    provider.generate("s", "u")
+    assert ctor_kwargs["api_key"] == "explicit-local-key"
+
+
+def test_local_server_provider_does_not_read_openai_api_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A stray OPENAI_API_KEY in the environment must not leak into the local
+    server call: we always send the placeholder (or the explicit key)."""
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-should-not-be-used")
+    ctor_kwargs, _ = _spy_openai(monkeypatch, _fake_response())
+    provider = LocalServerProvider(model="x", max_tokens=10, server="ollama")
+    provider.generate("s", "u")
+    assert ctor_kwargs["api_key"] == "not-needed"
+
+
+def test_local_server_provider_generate_forwards_model_and_messages(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _, create_kwargs = _spy_openai(monkeypatch, _fake_response(model="llama3"))
+    provider = LocalServerProvider(model="llama3", max_tokens=64, server="ollama")
+    result = provider.generate("sys", "usr")
+    assert create_kwargs["model"] == "llama3"
+    assert create_kwargs["max_tokens"] == 64
+    assert create_kwargs["messages"] == [
+        {"role": "system", "content": "sys"},
+        {"role": "user", "content": "usr"},
+    ]
+    assert result.model_name == "llama3"
 
 
 # ------------------------------------------------------ missing SDK

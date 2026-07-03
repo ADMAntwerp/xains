@@ -23,6 +23,11 @@ While `0.y.z`, minor versions may contain breaking changes.
   list decision in ADR 0004. ADR 0031.
 
 ### Added
+- `LocalServerProvider` (in `xains.providers`, exported top-level): run a local
+  OpenAI-compatible inference server (Ollama, vLLM, LM Studio) for both narrative
+  generation and scoring. Name the server (`server="ollama"`, `"vllm"`, or
+  `"lmstudio"`) or pass an explicit `base_url`; no API key is required. Uses the
+  existing `openai` extra. ADR 0043.
 - `HybridGrades` and `grade_hybrid` (in `xains.metrics`, exported top-level): grading
   for `mode="feature_importance_counterfactual"`. `grade_hybrid` composes
   `grade_extraction` and `grade_counterfactual`, returning a `HybridGrades` that holds an
