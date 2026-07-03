@@ -153,7 +153,7 @@ These are the seven Cedro & Martens 2026 narrativity metrics. `scored_only=True`
 
 ### End-to-end notebooks
 
-For the full pipeline (load German Credit, train a RandomForest, compute SHAP, generate the narrative, extract structured claims, and score on faithfulness and narrativity), see the tutorial in [`notebooks/feature_importance_narratives.ipynb`](notebooks/feature_importance_narratives.ipynb). For the counterfactual pipeline (generate a counterfactual with DiCE, verbalize it two ways, and score change-fidelity, coverage, and invented features), see [`notebooks/counterfactual_narratives.ipynb`](notebooks/counterfactual_narratives.ipynb).
+For the full pipeline (load German Credit, train a RandomForest, compute SHAP, generate the narrative, extract structured claims, and score on faithfulness and narrativity), see the tutorial in [`notebooks/feature_importance_narratives.ipynb`](notebooks/feature_importance_narratives.ipynb). For the counterfactual pipeline (generate a counterfactual with DiCE, verbalize it two ways, and score change-fidelity, coverage, and invented features), see [`notebooks/counterfactual_narratives.ipynb`](notebooks/counterfactual_narratives.ipynb). For the hybrid pipeline (compute both SHAP contributions and a DiCE counterfactual on one model's prediction, generate a two-section narrative, run dual extraction, and score both halves with `grade_hybrid`), see [`notebooks/hybrid_narratives.ipynb`](notebooks/hybrid_narratives.ipynb).
 
 ### API keys
 
