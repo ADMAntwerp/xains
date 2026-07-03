@@ -12,8 +12,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from xains.types import ExplanationMode
 
-Audience = Literal["technical", "business", "end_user"]
-Tone = Literal["neutral", "empathetic", "formal"]
+# Audience and Tone are open vocabularies: any string is accepted and passed
+# through to the prompt. The listed values are common suggestions that editors
+# surface as autocomplete; a custom value such as "regulator" or "playful" is valid.
+Audience = Literal["technical", "business", "end_user"] | str
+Tone = Literal["neutral", "empathetic", "formal"] | str
 
 
 # Verbatim multi-line paper-quote (Cedro & Martens 2026). The rule sentences exceed

@@ -67,3 +67,12 @@ def test_removed_fields_rejected() -> None:
         ExplanationConfig(mode="feature_importance", include_confidence=False)  # type: ignore[call-arg]
     with pytest.raises(ValidationError):
         ExplanationConfig(mode="feature_importance", include_caveats=False)  # type: ignore[call-arg]
+
+
+def test_audience_and_tone_accept_custom_values() -> None:
+    """Audience and Tone are open vocabularies (Literal[...] | str): any string is
+    accepted, not only the built-in suggestions.
+    """
+    c = ExplanationConfig(mode="feature_importance", audience="regulator", tone="playful")
+    assert c.audience == "regulator"
+    assert c.tone == "playful"

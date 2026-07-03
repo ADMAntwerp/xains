@@ -82,6 +82,10 @@ While `0.y.z`, minor versions may contain breaking changes.
   Tabular only this PR. ADR 0029.
 
 ### Changed
+- `ExplanationConfig.audience` and `.tone` are now open vocabularies
+  (`Literal[...] | str`): any string is accepted and passed through to the prompt,
+  while the built-in values remain as editor autocomplete suggestions. A custom
+  value such as `audience="regulator"` or `tone="playful"` is valid.
 - `Explainer.explain()` now runs dual extraction for
   `mode="feature_importance_counterfactual"`: both the feature-importance and the
   counterfactual extractor run over the generated narrative, populating both

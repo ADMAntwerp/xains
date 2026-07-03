@@ -454,3 +454,17 @@ def test_unknown_identifier_braces_raise(
             tabular_request, tabular_schema, ExplanationConfig(mode="feature_importance")
         )
     assert "appendix" in str(excinfo.value)
+
+
+def test_custom_audience_and_tone_reflected_in_prompt(
+    tabular_schema: DatasetSchema, tabular_request: TabularExplanationRequest
+) -> None:
+    """A custom audience/tone outside the built-in suggestions still renders into
+    the prompt (open vocabulary, Literal[...] | str).
+    """
+    config = ExplanationConfig(mode="feature_importance", audience="regulator", tone="playful")
+    system, user = FeatureImportanceTabularPromptTemplate().render(
+        tabular_request, tabular_schema, config
+    )
+    assert "regulator" in (system + user)
+    assert "playful" in (system + user)
