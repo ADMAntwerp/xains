@@ -23,6 +23,13 @@ While `0.y.z`, minor versions may contain breaking changes.
   list decision in ADR 0004. ADR 0031.
 
 ### Added
+- `LocalModelProvider` (in `xains.providers`, exported top-level): load a HuggingFace
+  model in-process with `transformers` and run generation on your own GPU, for both
+  narrative generation and scoring. No server and no API key: it loads the weights
+  directly (`device_map="auto"`), applies the model's chat template, and is greedy by
+  default (set `do_sample=True` for sampled variety). This is the in-process counterpart
+  to `LocalServerProvider`. Requires the new `local` extra: `pip install "xains[local]"`
+  (torch, transformers, accelerate). ADR 0044.
 - `LocalServerProvider` (in `xains.providers`, exported top-level): run a local
   OpenAI-compatible inference server (Ollama, vLLM, LM Studio) for both narrative
   generation and scoring. Name the server (`server="ollama"`, `"vllm"`, or

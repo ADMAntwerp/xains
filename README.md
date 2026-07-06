@@ -191,29 +191,27 @@ llm = xains.LocalServerProvider(model="llama3.1", server="ollama")
 ```
 
 ### Running local models
-
-Run open models on your own GPU with no hosted API by pointing `xains` at a local OpenAI-compatible server such as [Ollama](https://ollama.com), [vLLM](https://docs.vllm.ai), or LM Studio. The same provider works for both generation and scoring, pass it as `llm=` and `judge_llm=`.
-
-Start a server and pull a model (Ollama shown):
-
+Run open models on your own GPU with no hosted API and no API key. There are two ways, and both work for generation and scoring (pass the provider as `llm=` and `judge_llm=`).
+**Option 1 - a local server (`LocalServerProvider`).** You run a local OpenAI-compatible server ([Ollama](https://ollama.com), [vLLM](https://docs.vllm.ai), or LM Studio) and `xains` talks to it over HTTP. The server loads and manages the model.
 ```sh
 ollama serve
 ollama pull llama3.1
 ```
-
-Then name your server, or pass an explicit `base_url`:
-
 ```python
 import xains
-
-# Named server (resolves to its default local endpoint):
+# Name your server (resolves to its default local endpoint):
 llm = xains.LocalServerProvider(model="llama3.1", server="ollama")   # or "vllm", "lmstudio"
-
 # Or any OpenAI-compatible endpoint by URL:
 llm = xains.LocalServerProvider(model="qwen2.5", base_url="http://localhost:8000/v1")
 ```
-
-Local servers need no API key. This uses the `openai` extra: `pip install "xains[openai]"`.
+This uses the `openai` extra: `pip install "xains[openai]"`.
+**Option 2 - in-process weights (`LocalModelProvider`).** `xains` loads the HuggingFace model directly in your Python process with `transformers`, no separate server. Good for a self-contained pipeline.
+```python
+import xains
+llm = xains.LocalModelProvider(model="meta-llama/Llama-3.1-8B-Instruct")
+# Greedy by default; set do_sample=True for sampled variety.
+```
+The model loads on your GPU (`device_map="auto"`) at construction and must be an instruct/chat model. This uses the `local` extra: `pip install "xains[local]"` (torch, transformers, accelerate).
 
 ## License
 
