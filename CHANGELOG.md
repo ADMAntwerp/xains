@@ -29,6 +29,13 @@ While `0.y.z`, minor versions may contain breaking changes.
   "Alternatively, " alternation, and the `from_feature_importance` adapter
   takes `counterfactual=` instead of `counterfactuals=`. Supersedes the
   list decision in ADR 0004. ADR 0031.
+- The `DEFAULT_SYSTEM_TEMPLATE` and `DEFAULT_USER_TEMPLATE` constants for
+  `FeatureImportanceTabularPromptTemplate` are no longer re-exported from
+  the `xains.prompts` package level (they would collide with the new
+  `CounterfactualTabularPromptTemplate` constants of the same names).
+  Import them from the submodule instead:
+  `from xains.prompts.feature_importance_tabular import DEFAULT_SYSTEM_TEMPLATE`.
+  ADR 0029.
 
 ### Added
 - `LocalModelProvider` (in `xains.providers`, exported top-level): load a HuggingFace
@@ -141,16 +148,6 @@ While `0.y.z`, minor versions may contain breaking changes.
   the extractor returned as a string (e.g. `"3190"`) before comparison, so a
   faithful narrative is not scored incorrect over the judge LLM's JSON typing.
   Non-numeric strings and bools are unchanged (still incorrect). ADR 0034.
-
-### Changed (BREAKING)
-
-- The `DEFAULT_SYSTEM_TEMPLATE` and `DEFAULT_USER_TEMPLATE` constants for
-  `FeatureImportanceTabularPromptTemplate` are no longer re-exported from
-  the `xains.prompts` package level (they would collide with the new
-  `CounterfactualTabularPromptTemplate` constants of the same names).
-  Import them from the submodule instead:
-  `from xains.prompts.feature_importance_tabular import DEFAULT_SYSTEM_TEMPLATE`.
-  ADR 0029.
 
 ## [0.1.1] - 2026-06-25
 
