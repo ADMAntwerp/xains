@@ -9,6 +9,14 @@ While `0.y.z`, minor versions may contain breaking changes.
 
 ## [Unreleased]
 
+### Added
+
+### Changed
+
+### Fixed
+
+## [0.2.0] - 2026-07-06
+
 ### Changed (BREAKING)
 - A request now carries a single counterfactual, not a list. The field
   `ExplanationRequest.counterfactuals: list[...]` is renamed to
