@@ -1,7 +1,7 @@
 # 0008. Narrativity metrics: paper-faithful composition over Protocol changes
 
 Date: 2026-05-07
-Status: Accepted
+Status: Accepted. The names `score_narrativity` and `NarrativityScores` are superseded by ADR 0014 (`grade_narrativity`, `NarrativityGrades`).
 
 ## Context
 
@@ -133,7 +133,7 @@ producing wrong scores.
 - Cedro, M., & Martens, D. (2026). *On the Importance and Evaluation of
   Narrativity in Natural Language AI Explanations.* arXiv preprint
   arXiv:2604.18311.
-- Das, D., Stede, M., & Taboada, M. (2018). *Constructing a Lexicon of
+- Das, D., Scheffler, T., Bourgonje, P., & Stede, M. (2018). *Constructing a Lexicon of
   English Discourse Connectives.* In Proceedings of the 19th Annual
   SIGdial Meeting on Discourse and Dialogue.
   https://aclanthology.org/W18-5042/

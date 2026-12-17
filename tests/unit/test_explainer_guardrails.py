@@ -1,7 +1,7 @@
 """Explainer integration tests for guardrails + narrative extraction.
 
 Covers gating (run_guardrails, extract_narrative), judge_llm routing,
-non-tabular modality skips, and the token-accounting split between
+the rejection of non-tabular schemas, and the token-accounting split between
 ``tokens_used`` (generator) and ``guardrail_tokens_used`` (extraction).
 
 MockLLMProvider does not populate ``tokens_used``; a small structural
@@ -25,9 +25,7 @@ from xains import (
     TabularContribution,
     TabularExplanationRequest,
     TargetSchema,
-    TextExplanationRequest,
     TextSpec,
-    TokenContribution,
 )
 from xains.guardrails import NarrativeExtraction
 from xains.prompts.base import PromptTemplate
@@ -126,15 +124,6 @@ def text_schema() -> DatasetSchema:
             classes={"pos": "Positive", "neg": "Negative"},
         ),
         text_spec=TextSpec(language="en"),
-    )
-
-
-@pytest.fixture
-def text_request() -> TextExplanationRequest:
-    return TextExplanationRequest(
-        text="great product",
-        prediction=Prediction(predicted_class="pos"),
-        contributions=[TokenContribution(token="great", span=(0, 5), importance=0.5)],
     )
 
 
@@ -243,21 +232,17 @@ def test_judge_llm_uses_supplied_provider_when_set(
 # ------------------------------------------------------ modality
 
 
-def test_non_tabular_request_skips_rule1_and_extraction_runs_rule2(
-    text_schema: DatasetSchema, text_request: TextExplanationRequest
-) -> None:
+def test_non_tabular_schema_is_rejected_before_any_llm_call(text_schema: DatasetSchema) -> None:
+    """A text schema used to generate and then silently skip extraction. Now it fails in
+    __init__, so neither the generator nor the judge is ever called."""
     llm = MockLLMProvider(responses=["This review is Positive overall."], model_name="gen")
-    expl = Explainer(
-        schema=text_schema,
-        generator=LLMNarrativeGenerator(prompt_template=_FakePromptTemplate(), llm=llm),
-        judge_llm=llm,
-    )
-    result = expl.explain(text_request)
-    assert result.guardrails is not None
-    assert len(result.guardrails) == 1
-    assert result.guardrails[0].name == "class_name_mentioned"
-    assert result.narrative_extraction is None
-    assert result.guardrail_tokens_used is None
+    with pytest.raises(NotImplementedError, match=r"only the 'tabular' modality"):
+        Explainer(
+            schema=text_schema,
+            generator=LLMNarrativeGenerator(prompt_template=_FakePromptTemplate(), llm=llm),
+            judge_llm=llm,
+        )
+    assert llm._index == 0
 
 
 # ------------------------------------------------------ token accounting

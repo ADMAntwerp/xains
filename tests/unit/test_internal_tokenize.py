@@ -15,6 +15,7 @@ from xains.metrics._internal.tokenize import (
 # ------------------------------------------------------ split_sentences (NLTK)
 
 
+@pytest.mark.needs_nltk_data
 def test_split_sentences_basic() -> None:
     text = "First sentence. Second one. And a third!"
     sentences = split_sentences(text)
@@ -60,6 +61,7 @@ def test_bigrams_singleton_returns_empty() -> None:
 # ------------------------------------------------------ pos_tags + count_verbs
 
 
+@pytest.mark.needs_nltk_data
 def test_pos_tags_returns_penn_treebank_style() -> None:
     tokens = ["the", "applicant", "defaulted"]
     tagged = pos_tags(tokens)

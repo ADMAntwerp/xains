@@ -41,6 +41,15 @@ class TemplatedHybridGenerator(NarrativeGenerator):
         schema: DatasetSchema,
         config: ExplanationConfig,
     ) -> GenerationResult:
+        """Join the feature-importance and counterfactual narratives with a blank line.
+
+        The result has ``text`` and ``latency_ms`` set and every other field
+        ``None``. Errors from the two sub-generators propagate unchanged.
+
+        Raises:
+            TypeError: If ``request`` is not a ``TabularExplanationRequest``.
+            ValueError: If ``request.counterfactual`` is ``None``.
+        """
         if not isinstance(request, TabularExplanationRequest):
             raise TypeError(
                 f"TemplatedHybridGenerator requires a TabularExplanationRequest, "

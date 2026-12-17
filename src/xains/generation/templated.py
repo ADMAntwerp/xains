@@ -25,8 +25,14 @@ from xains.generation.base import GenerationResult, NarrativeGenerator
 from xains.schema import DatasetSchema
 from xains.types import ExplanationRequest, TabularExplanationRequest
 
+#: Default ``lead_template`` of ``TemplatedNarrativeGenerator``. ``{prediction}`` is the
+#: predicted class label.
 DEFAULT_LEAD_TEMPLATE = "The model predicts {prediction}."
 
+#: Default ``clause_template`` of ``TemplatedNarrativeGenerator``, rendered once per
+#: contribution. Its placeholders are ``{ordinal}``, ``{name}``, ``{value}``,
+#: ``{importance}`` and ``{method}``, which holds the ``method`` argument and a space,
+#: or nothing when ``method`` is not set.
 DEFAULT_CLAUSE_TEMPLATE = (
     "The {ordinal} important feature is {name} ({value}), "
     "with a {method}contribution of {importance}."
@@ -64,6 +70,22 @@ class TemplatedNarrativeGenerator(NarrativeGenerator):
         schema: DatasetSchema,
         config: ExplanationConfig,
     ) -> GenerationResult:
+        """Render the lead for the prediction and one clause for each top contribution.
+
+        Takes the ``config.top_k_features`` contributions with the largest
+        ``abs(importance)`` and reads each one's value from ``request.features``.
+        Unlike the prompt templates, it does not widen the cut for contributions
+        tied with the k-th one. ``top_k_features`` is the only setting read from
+        ``config``. The result has ``text`` and ``latency_ms`` set and every
+        other field ``None``.
+
+        Raises:
+            TypeError: If ``request`` is not a ``TabularExplanationRequest``.
+            ValueError: If a selected contribution's feature is missing from
+                ``request.features``, or a template holds an unknown
+                ``{placeholder}``.
+            KeyError: If the predicted class is not in ``schema.target.classes``.
+        """
         if not isinstance(request, TabularExplanationRequest):
             raise TypeError(
                 f"TemplatedNarrativeGenerator requires a TabularExplanationRequest, "

@@ -15,6 +15,7 @@ from xains.prompts.base import PromptTemplate
 from xains.schema import DatasetSchema
 from xains.types import ExplanationRequest, TabularExplanationRequest
 
+#: Default ``system_template`` of ``CounterfactualTabularPromptTemplate``.
 DEFAULT_SYSTEM_TEMPLATE = (
     "You are explaining a model prediction for the '{target_name}' target "
     "by describing a counterfactual scenario: what would need to change "
@@ -28,6 +29,7 @@ DEFAULT_SYSTEM_TEMPLATE = (
     "{narrative_rules}"
 )
 
+#: Default ``user_template`` of ``CounterfactualTabularPromptTemplate``.
 DEFAULT_USER_TEMPLATE = (
     "Current prediction: {prediction}.\n"
     "Counterfactual scenario (what could change the outcome):\n"
@@ -103,6 +105,16 @@ class CounterfactualTabularPromptTemplate(PromptTemplate):
         schema: DatasetSchema,
         config: ExplanationConfig,
     ) -> tuple[str, str]:
+        """Return the ``(system_prompt, user_prompt)`` pair for a counterfactual explanation.
+
+        Raises:
+            TypeError: If ``request`` is not a ``TabularExplanationRequest`` or
+                its counterfactual is not a ``TabularCounterfactual``.
+            ValueError: If ``request.counterfactual`` is ``None``, a predicted
+                class is not in ``schema.target.classes``, a changed feature is
+                missing from the request's or the schema's features, or a
+                template holds an unknown ``{placeholder}``.
+        """
         if not isinstance(request, TabularExplanationRequest):
             raise TypeError(
                 f"CounterfactualTabularPromptTemplate requires a TabularExplanationRequest, "

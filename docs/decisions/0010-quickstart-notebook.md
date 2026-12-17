@@ -1,7 +1,7 @@
 # 0010. Ship a quickstart Jupyter notebook
 
 Date: 2026-05-18
-Status: Accepted
+Status: Accepted. The `score_*` function names are superseded by ADR 0014 (`grade_*`).
 
 ## Context
 

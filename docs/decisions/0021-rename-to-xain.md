@@ -1,7 +1,7 @@
 # 0021. Rename package xainarratives -> xain
 
 Date: 2026-06-17
-Status: Accepted
+Status: Accepted. The name `xain` is superseded by ADR 0022 (`xains`).
 
 ## Context
 

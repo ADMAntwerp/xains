@@ -80,12 +80,27 @@ class TestTabularExplanationRequest:
         )
         assert r.modality.value == "tabular"
 
-    def test_empty_contributions_rejected(self) -> None:
+    def test_contributions_default_to_empty(self) -> None:
+        """A counterfactual-only request needs no placeholder contribution.
+
+        Explainer enforces at least one contribution in the modes that use them.
+        """
+        r = TabularExplanationRequest(features={"x": 1}, prediction=Prediction(predicted_class=0))
+        assert r.contributions == []
+
+    def test_explicit_empty_contributions_accepted(self) -> None:
+        r = TabularExplanationRequest(
+            features={"x": 1},
+            prediction=Prediction(predicted_class=0),
+            contributions=[],
+        )
+        assert r.contributions == []
+
+    def test_non_tabular_requests_still_reject_empty_contributions(self) -> None:
+        """Only the tabular request relaxed its contributions rule."""
         with pytest.raises(ValidationError):
-            TabularExplanationRequest(
-                features={"x": 1},
-                prediction=Prediction(predicted_class=0),
-                contributions=[],
+            TextExplanationRequest(
+                text="great product", prediction=Prediction(predicted_class=0), contributions=[]
             )
 
     def test_wrong_contribution_type_rejected(self) -> None:

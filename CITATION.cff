@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+title: xains
+abstract: >-
+  xains grades natural-language narratives against the explanations they
+  verbalize, and generates such narratives. It takes pre-computed feature
+  attributions (for example SHAP or LIME values) or a pre-computed
+  counterfactual (for example from DiCE) and never computes them itself.
+  Narratives come from an LLM through an editable prompt template or from
+  deterministic templates. A judge LLM extracts the claims a narrative makes,
+  and deterministic metrics measure verbalization fidelity: sign, value, rank,
+  coverage and hallucinated features for attributions, and change fidelity,
+  coverage and invented features for counterfactuals. Seven narrativity
+  metrics score how well the text reads as a narrative.
+# TODO(authors): add each author's ORCID (orcid: "https://orcid.org/...") and affiliation.
+authors:
+  - given-names: Mateusz
+    family-names: Cedro
+  - given-names: David
+    family-names: Martens
+version: 0.2.0
+date-released: "2026-07-06"
+license: MIT
+repository-code: "https://github.com/ADMAntwerp/xains"
+url: "https://xains.readthedocs.io"
+keywords:
+  - explainable AI
+  - XAI
+  - natural language explanations
+  - large language models
+  - evaluation
+  - narrativity
+  - SHAP
+  - counterfactual explanations

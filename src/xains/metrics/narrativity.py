@@ -149,7 +149,7 @@ def _decay_constant_from_text(text: str, provider: PerplexityProvider) -> float 
 
 
 def csr(text: str, provider: PerplexityProvider) -> float | None:
-    """Continuous Structure Rate (Eq. 1, ↑).
+    """Continuous Structure Rate (Equation 1, ↑).
 
     ``CSR = (PPL_shuffled - PPL_ordered) / PPL_ordered``.
 
@@ -169,7 +169,7 @@ def csr(text: str, provider: PerplexityProvider) -> float | None:
 
 
 def dcpr(text: str, provider: PerplexityProvider) -> float | None:
-    """Diversity-adjusted Context Progression Rate (Eq. 3, ↓).
+    """Diversity-adjusted Context Progression Rate (Equation 3, ↓).
 
     ``DCPR = r / Dist2^2``.
     """
@@ -183,7 +183,7 @@ def dcpr(text: str, provider: PerplexityProvider) -> float | None:
 
 
 def ccpr(text: str, provider: PerplexityProvider) -> float | None:
-    """Connectives-adjusted Context Progression Rate (Eq. 4, ↓).
+    """Connectives-adjusted Context Progression Rate (Equation 4, ↓).
 
     ``CCPR = r / CR^2``.
     """
@@ -197,7 +197,7 @@ def ccpr(text: str, provider: PerplexityProvider) -> float | None:
 
 
 def cecpr(text: str, provider: PerplexityProvider) -> float | None:
-    """Cause-Effect-adjusted Context Progression Rate (Eq. 5, ↓).
+    """Cause-Effect-adjusted Context Progression Rate (Equation 5, ↓).
 
     ``CECPR = r / CER^2``. Returns ``None`` when no cause-effect markers
     are present (per the locked PR 6 decision).
@@ -212,7 +212,7 @@ def cecpr(text: str, provider: PerplexityProvider) -> float | None:
 
 
 def fdr(text: str, provider: PerplexityProvider) -> float | None:
-    """Fluency-Diversity Rate (Eq. 6, ↑).
+    """Fluency-Diversity Rate (Equation 6, ↑).
 
     ``FDR = Dist2^2 / ln(PPL)``. Sentence-independent.
 
@@ -229,7 +229,7 @@ def fdr(text: str, provider: PerplexityProvider) -> float | None:
 
 
 def ttcpr(text: str, provider: PerplexityProvider) -> float | None:
-    """Type-Token-adjusted Context Progression Rate (Eq. 7, ↓).
+    """Type-Token-adjusted Context Progression Rate (Equation 7, ↓).
 
     ``TTCPR = r / TTR^2``.
     """
@@ -243,7 +243,7 @@ def ttcpr(text: str, provider: PerplexityProvider) -> float | None:
 
 
 def vcpr(text: str, provider: PerplexityProvider) -> float | None:
-    """Verb-adjusted Context Progression Rate (Eq. 8, ↓).
+    """Verb-adjusted Context Progression Rate (Equation 8, ↓).
 
     ``VCPR = r / VR^2``.
     """
@@ -287,6 +287,9 @@ class NarrativityGrades(BaseModel):
     n_sentences: int | None = None
 
 
+#: Desired direction of each scored ``NarrativityGrades`` metric, ``"↑"`` when higher is
+#: better and ``"↓"`` when lower is better. The auxiliary values have no entry.
+#: ``render_grades`` marks each scored metric with its arrow.
 NARRATIVITY_GRADE_DIRECTIONS: dict[str, str] = {
     "csr": "↑",
     "fdr": "↑",

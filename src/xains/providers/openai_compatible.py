@@ -74,6 +74,19 @@ class OpenAICompatibleProvider:
         self._client: Any = None
 
     def generate(self, system: str, user: str) -> LLMResponse:
+        """Send one chat-completions request and return the reply with its token usage.
+
+        The ``openai`` SDK is imported and the client created on the first
+        call. The system and user prompts go out as two messages. ``text`` is
+        the first choice's content, or ``""`` when it has none, and
+        ``model_name`` is the model the API reports. ``tokens_used`` holds the
+        input, output and total token counts, or ``None`` when the server
+        reports no usage. Errors from the SDK propagate unchanged.
+
+        Raises:
+            ImportError: If the ``openai`` package is not installed. The message
+                names the ``xains[openai]`` extra.
+        """
         if self._client is None:
             try:
                 import openai

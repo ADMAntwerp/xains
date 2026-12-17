@@ -19,6 +19,7 @@ def _empty_extraction() -> NarrativeExtraction:
     )
 
 
+@pytest.mark.needs_nltk_data
 def test_readability_returns_float_for_nonempty_narrative() -> None:
     text = (
         "The applicant was predicted to default. The strongest driver was "

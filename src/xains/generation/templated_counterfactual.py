@@ -42,6 +42,18 @@ class TemplatedCounterfactualGenerator(NarrativeGenerator):
         schema: DatasetSchema,
         config: ExplanationConfig,
     ) -> GenerationResult:
+        """Write one sentence that names each changed feature of the counterfactual.
+
+        ``config`` is not read. The result has ``text`` and ``latency_ms`` set
+        and every other field ``None``.
+
+        Raises:
+            TypeError: If ``request`` is not a ``TabularExplanationRequest`` or
+                its counterfactual is not a ``TabularCounterfactual``.
+            ValueError: If ``request.counterfactual`` is ``None``, a predicted
+                class is not in ``schema.target.classes``, or a changed feature
+                is missing from the request's or the schema's features.
+        """
         if not isinstance(request, TabularExplanationRequest):
             raise TypeError(
                 f"TemplatedCounterfactualGenerator requires a TabularExplanationRequest, "

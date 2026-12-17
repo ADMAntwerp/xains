@@ -156,6 +156,44 @@ def test_value_faithfulness_string_value_skipped() -> None:
     assert value_faithfulness(ext, req) is None
 
 
+def test_value_faithfulness_numeric_string_claim_matches_on_value() -> None:
+    """The judge may return a number as a JSON string. "0.41" must match 0.41 (ADR 0034)."""
+    req = _request(("dti", 0.41, 0.37), ("age", 29, -0.12))
+    ext = _extraction(
+        features={
+            "dti": _claim("dti", rank=1, sign=1, value="0.41"),
+            "age": _claim("age", rank=2, sign=-1, value=" 29 "),
+        }
+    )
+    assert value_faithfulness(ext, req) == 1.0
+
+
+def test_value_faithfulness_wrong_numeric_string_claim_scores_incorrect() -> None:
+    req = _request(("dti", 0.41, 0.37))
+    ext = _extraction(features={"dti": _claim("dti", rank=1, sign=1, value="0.42")})
+    # Compared (not skipped) and wrong -> 0.0, not None.
+    assert value_faithfulness(ext, req) == 0.0
+
+
+def test_value_faithfulness_non_numeric_string_claim_still_skipped() -> None:
+    req = _request(("dti", 0.41, 0.37), ("age", 29, -0.12))
+    ext = _extraction(
+        features={
+            "dti": _claim("dti", rank=1, sign=1, value="0.41"),
+            "age": _claim("age", rank=2, sign=-1, value="young"),
+        }
+    )
+    # Only dti is comparable: 1/1.
+    assert value_faithfulness(ext, req) == 1.0
+
+
+def test_value_faithfulness_bool_claim_still_excluded() -> None:
+    req = _request(("flag", 1, 0.37))
+    ext = _extraction(features={"flag": _claim("flag", rank=1, sign=1, value=True)})
+    # True is not coerced to 1. No comparable pairs -> None.
+    assert value_faithfulness(ext, req) is None
+
+
 def test_value_faithfulness_no_numeric_pairs_returns_none() -> None:
     req = _request(("dti", 0.41, 0.37), ("age", 29, -0.12))
     ext = _extraction(
@@ -225,6 +263,85 @@ def test_rank_correlation_independent_returns_around_zero() -> None:
     rho = rank_correlation(ext, req)
     assert rho is not None
     assert math.isclose(rho, 0.0, abs_tol=1e-9)
+
+
+def test_rank_correlation_subset_in_attribution_order_returns_one() -> None:
+    # The narrative skips c and d but keeps the attributions' order.
+    # Ranking within the mentioned features gives a perfect 1.0. Ranks taken
+    # over the full list (1, 2, 5) used to give about 0.96.
+    req = _request(
+        ("a", 1, 0.50),
+        ("b", 2, 0.40),
+        ("c", 3, 0.30),
+        ("d", 4, 0.20),
+        ("e", 5, 0.10),
+    )
+    ext = _extraction(
+        features={
+            "a": _claim("a", rank=1, sign=1),
+            "b": _claim("b", rank=2, sign=1),
+            "e": _claim("e", rank=3, sign=1),
+        }
+    )
+    rho = rank_correlation(ext, req)
+    assert rho is not None
+    assert math.isclose(rho, 1.0, abs_tol=1e-9)
+
+
+def test_rank_correlation_hallucination_rank_gap_is_reranked() -> None:
+    # A hallucinated mention holds narrative rank 3, so the resolved features
+    # carry ranks 1, 2, 4. In the right order they rank to 1, 2, 3.
+    req = _request(("a", 1, 0.50), ("b", 2, 0.40), ("c", 3, 0.30))
+    ext = _extraction(
+        features={
+            "a": _claim("a", rank=1, sign=1),
+            "b": _claim("b", rank=2, sign=1),
+            "c": _claim("c", rank=4, sign=1),
+        },
+        hallucinations=[_hallucination("zip code", rank=3, sign=1)],
+    )
+    rho = rank_correlation(ext, req)
+    assert rho is not None
+    assert math.isclose(rho, 1.0, abs_tol=1e-9)
+
+
+def test_rank_correlation_subset_matches_spearman_formula() -> None:
+    # gt order a > b > d > f within the mentioned features: a=1, b=2, d=3, f=4.
+    # Narrative order b, d, a, f gives d = (-1, -1, 2, 0), sum(d^2) = 6,
+    # rho = 1 - 6 * 6 / (4 * 15) = 0.4. Full-list ranks used to give 0.524.
+    req = _request(
+        ("a", 1, 0.60),
+        ("b", 2, 0.50),
+        ("c", 3, 0.40),
+        ("d", 4, 0.30),
+        ("e", 5, 0.20),
+        ("f", 6, 0.10),
+    )
+    ext = _extraction(
+        features={
+            "b": _claim("b", rank=1, sign=1),
+            "d": _claim("d", rank=2, sign=1),
+            "a": _claim("a", rank=3, sign=1),
+            "f": _claim("f", rank=4, sign=1),
+        }
+    )
+    rho = rank_correlation(ext, req)
+    assert rho is not None
+    assert math.isclose(rho, 0.4, abs_tol=1e-9)
+
+
+def test_rank_correlation_subset_reversed_returns_minus_one() -> None:
+    req = _request(("a", 1, 0.50), ("b", 2, 0.40), ("c", 3, 0.30), ("d", 4, 0.20))
+    ext = _extraction(
+        features={
+            "a": _claim("a", rank=3, sign=1),
+            "b": _claim("b", rank=2, sign=1),
+            "d": _claim("d", rank=1, sign=1),
+        }
+    )
+    rho = rank_correlation(ext, req)
+    assert rho is not None
+    assert math.isclose(rho, -1.0, abs_tol=1e-9)
 
 
 def test_rank_correlation_fewer_than_two_common_features_returns_none() -> None:

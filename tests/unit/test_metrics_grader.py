@@ -5,6 +5,7 @@ pure data in, grades out. Perplexity (ADR 0023) and readability (ADR 0025)
 are narrativity concepts and do not live on ExtractionGrades.
 """
 
+import inspect
 from typing import Any
 
 import pytest
@@ -12,6 +13,7 @@ from pydantic import ValidationError
 
 from xains import (
     DatasetSchema,
+    ExplanationConfig,
     ExtractionGrades,
     FeatureClaim,
     FeatureSchema,
@@ -93,7 +95,7 @@ def test_grade_extraction_populates_all_fields_for_complete_extraction() -> None
     assert grades.sign_faithfulness == 1.0
     assert grades.value_faithfulness == 1.0
     assert grades.rank_correlation is not None
-    assert grades.coverage == 1.0  # 2 of min(10, 2) = 2.
+    assert grades.coverage == 1.0  # both contributions are in the default top-5.
     assert grades.hallucination_count == 0
 
 
@@ -120,6 +122,33 @@ def test_grade_extraction_forwards_prompt_version() -> None:
     )
     grades = grade_extraction(extraction, request, schema, narrative_text="Some narrative text.")
     assert grades.prompt_version == "2"
+
+
+def test_grade_extraction_default_k_matches_explanation_config_top_k() -> None:
+    """Coverage is graded against the same top-k the prompt shows by default (ADR 0045)."""
+    default_k = inspect.signature(grade_extraction).parameters["k"].default
+    assert default_k == ExplanationConfig(mode="feature_importance").top_k_features
+
+
+def test_grade_extraction_default_coverage_of_the_five_shown_features_is_one() -> None:
+    """20 contributions, narrative covers the top 5 a default prompt shows -> 1.0, not 0.5."""
+    names = [f"f{i:02d}" for i in range(20)]
+    request = _request(*[(n, 1, (i + 1) / 100) for i, n in enumerate(names)])
+    top5 = names[-5:]
+    extraction = _extraction(
+        features={n: _claim(n, rank=i, sign=1) for i, n in enumerate(reversed(top5), start=1)}
+    )
+    grades = grade_extraction(extraction, request, _schema(*names), narrative_text="n")
+    assert grades.coverage == 1.0
+
+
+def test_grade_extraction_forwards_k_to_coverage() -> None:
+    request = _request(("dti", 0.41, 0.37), ("age", 29, -0.12))
+    schema = _schema("dti", "age")
+    extraction = _extraction(features={"age": _claim("age", rank=1, sign=-1)})
+    # top-1 = {dti}: age is not counted. Default top-5 = {dti, age}: 1 of 2.
+    assert grade_extraction(extraction, request, schema, narrative_text="n", k=1).coverage == 0.0
+    assert grade_extraction(extraction, request, schema, narrative_text="n").coverage == 0.5
 
 
 def test_extraction_grades_rejects_extra_fields() -> None:

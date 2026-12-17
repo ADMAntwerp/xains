@@ -80,9 +80,19 @@ class LocalModelProvider:
 
     @property
     def model_name(self) -> str:
+        """The HuggingFace model id passed as ``model``, also reported in ``LLMResponse``."""
         return self._model_id
 
     def generate(self, system: str, user: str) -> LLMResponse:
+        """Run the local model on the chat-formatted prompts and return the decoded reply.
+
+        The prompts are formatted with the tokenizer's chat template, and an
+        empty ``system`` prompt is left out. Generation uses the settings given
+        to the constructor. ``text`` holds only the newly generated tokens,
+        decoded without special tokens and stripped of surrounding whitespace.
+        ``tokens_used`` counts the prompt tokens as input and the generated
+        tokens as output.
+        """
         messages: list[dict[str, str]] = []
         if system:
             messages.append({"role": "system", "content": system})

@@ -1,11 +1,14 @@
 """Shared block-string builders for the tabular prompt templates.
 
-Two pure helpers, extracted from the inline block logic of
+Pure helpers, extracted from the inline block logic of
 ``FeatureImportanceTabularPromptTemplate.render()`` and
 ``CounterfactualTabularPromptTemplate.render()``:
 
-- :func:`build_contribution_block`: contribution ordering (abs(importance)
-  desc, tie-widening at the k-th boundary) + per-line formatting.
+- :func:`select_top_contributions`: contribution ordering (abs(importance)
+  desc, tie-widening at the k-th boundary). The ``coverage`` metric reuses
+  it, so it counts exactly the features the prompt shows (ADR 0045).
+- :func:`build_contribution_block`: the selected contributions, one
+  formatted line each.
 - :func:`build_counterfactual_block`: flip lead + change lines for a
   pre-built :class:`CounterfactualScenario`.
 
@@ -17,6 +20,27 @@ from collections.abc import Sequence
 from xains.counterfactuals import CounterfactualScenario
 from xains.schema import DatasetSchema
 from xains.types import TabularContribution
+
+
+def select_top_contributions(
+    contributions: Sequence[TabularContribution],
+    top_k: int,
+) -> list[TabularContribution]:
+    """Return the top-k contributions by ``abs(importance)``, largest first.
+
+    Ties at the k-th boundary widen the cut to include all tied contributions.
+    The ``rank`` field on each contribution is ignored. ``top_k`` must be at
+    least 1. This is the selection a prompt shows the generator, and the one
+    the ``coverage`` metric counts against.
+    """
+    ordered = sorted(contributions, key=lambda c: -abs(c.importance))
+    if len(ordered) > top_k:
+        boundary = abs(ordered[top_k - 1].importance)
+        cut = top_k
+        while cut < len(ordered) and abs(ordered[cut].importance) == boundary:
+            cut += 1
+        ordered = ordered[:cut]
+    return ordered
 
 
 def build_contribution_block(
@@ -32,16 +56,8 @@ def build_contribution_block(
     Callers must have already validated that every contribution name is in
     ``schema.features``; this helper does not re-check.
     """
-    ordered = sorted(contributions, key=lambda c: -abs(c.importance))
-    if len(ordered) > top_k:
-        boundary = abs(ordered[top_k - 1].importance)
-        cut = top_k
-        while cut < len(ordered) and abs(ordered[cut].importance) == boundary:
-            cut += 1
-        ordered = ordered[:cut]
-
     lines = []
-    for c in ordered:
+    for c in select_top_contributions(contributions, top_k):
         feat = schema.feature(c.name)
         unit = f" [{feat.unit}]" if feat.unit else ""
         sign = "+" if c.importance >= 0 else "-"

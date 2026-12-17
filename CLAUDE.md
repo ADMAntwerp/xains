@@ -120,7 +120,7 @@ Sync is the canonical API. Do not design for async in v0. If async becomes neces
 
 ## Counterfactuals
 
-The library accepts a **list** of pre-computed counterfactual instances (length ≥ 1). Single-CF is the degenerate case. Counterfactuals are never computed internally.
+A request carries a **single** pre-computed counterfactual, which may change several features at once (ADR 0031). Counterfactuals are never computed internally.
 
 ## Integration Naming
 

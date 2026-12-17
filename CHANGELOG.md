@@ -10,10 +10,70 @@ While `0.y.z`, minor versions may contain breaking changes.
 ## [Unreleased]
 
 ### Added
+- A documentation site, built with Sphinx and Furo for Read the Docs:
+  installation, a quickstart that runs offline without an API key, concepts,
+  user guides on building requests, modes, grading, narrativity and
+  providers, the API reference, the tutorial notebooks, the design document
+  and the ADRs. `CITATION.cff` holds the citation metadata, and
+  `notebooks/data/README.md` gives the source, license (CC BY 4.0) and
+  sampling of the German Credit data the notebooks use.
 
 ### Changed
+- Plain `pytest` no longer runs the tests marked `live`, which call paid APIs
+  whenever an API key is set. `-m 'not live'` is now part of the default
+  `addopts`. A `-m` given on the command line overrides it, so `pytest -m live`
+  runs the live tests.
+- The `dev` extra pins `ruff==0.17.7` and `mypy==2.4.1`, and
+  `.pre-commit-config.yaml` uses the same versions, so local checks and CI run
+  the same tools. Unpinned upgrades had broken CI.
 
 ### Fixed
+- `coverage` now measures what it documents: the fraction of the top-k
+  attributions the generator was shown that the narrative resolved. It used to
+  count every resolved schema feature over `min(k, number of schema features)`
+  without reading the attributions, so it could exceed 1.0 (three mentioned
+  features with `k=2` scored 1.5) and could score 1.0 for a narrative about the
+  wrong features. The top-k are the `k` contributions with the largest
+  `abs(importance)`, with ties at the k-th boundary included, exactly as the
+  prompt templates select them. The signature changes from
+  `coverage(extraction, schema, k)` to `coverage(extraction, request, k)`, and
+  `grade_extraction` and `grade_hybrid` default `k` to `ExplanationConfig`'s
+  default `top_k_features` (5) instead of 10. Reported coverage values change
+  and are not comparable with values from earlier versions. ADR 0045.
+- `value_faithfulness` no longer skips a claim whose value the judge returned
+  as a numeric string such as `"0.41"`. The claim side is coerced to a number
+  with the helper `change_fidelity` already uses (ADR 0034), so the metric no
+  longer loses pairs, or becomes `None`, over JSON typing. Non-numeric strings
+  and booleans are still skipped.
+- `rank_correlation` now computes the Spearman correlation its docstring
+  describes. It used to correlate the narrative ranks with ranks taken over the
+  full attribution list, without ranking within the mentioned features, so a
+  narrative that named some of the features in exactly the attributions' order
+  scored below 1.0 (about 0.96 for three of five features). Both series are now
+  ranked within the features the narrative mentions. Values can change when a
+  narrative mentions only some of the attributions, or when a hallucinated
+  mention, or a mention of a feature that has no attribution, falls between two
+  attributed features in the narrative's order.
+- A counterfactual-only request no longer needs a placeholder contribution.
+  `TabularExplanationRequest.contributions` defaults to an empty list, and
+  `Explainer.explain()` raises a `ValueError` naming the mode when
+  `feature_importance` or `feature_importance_counterfactual` runs without
+  contributions. Requests that still pass a placeholder remain valid.
+- `Explainer(...)` now rejects setups that cannot work at construction, before
+  any LLM call. A schema whose modality is not `tabular` raises
+  `NotImplementedError`, because only `tabular` is supported end to end and the
+  text, image and graph types are experimental placeholders (they used to fail
+  inside the prompt template, or skip extraction silently). With
+  `run_guardrails` and `extract_narrative` both on and no `judge_llm`, the
+  existing `ValueError` is raised by `__init__` instead of after the generator
+  call.
+- `pip install "xains[notebook]"` now installs everything the three notebooks
+  use: `dice-ml`, `python-dotenv`, and the `anthropic`, `openai` and
+  `narrativity` extras.
+- Tests that need torch and transformers, NLTK data, or the tiny Hugging Face
+  test model now skip, rather than fail, when those are unavailable (for
+  example offline). The `LocalModelProvider` tests use a fake `transformers`
+  module and no longer need the `local` extra.
 
 ## [0.2.0] - 2026-07-06
 

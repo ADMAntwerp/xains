@@ -37,6 +37,14 @@ class LLMNarrativeGenerator(NarrativeGenerator):
         schema: DatasetSchema,
         config: ExplanationConfig,
     ) -> GenerationResult:
+        """Render the prompt, call the LLM once and return its reply with the audit metadata.
+
+        ``prompt`` records both rendered prompts under ``SYSTEM:`` and ``USER:``
+        headers, and ``raw_llm_response`` the reply text. ``guardrails`` holds
+        the ``class_name_mentioned`` result when ``config.run_guardrails`` is on
+        and is ``None`` otherwise. Errors from the prompt template and the LLM
+        provider propagate unchanged.
+        """
         system, user = self._prompt_template.render(request, schema, config)
 
         start = time.perf_counter()

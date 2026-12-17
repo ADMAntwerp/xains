@@ -35,8 +35,10 @@ dependencies = [
 dev = [
     "pytest>=8.0",
     "pytest-cov>=4.1",
-    "mypy>=1.8",
-    "ruff>=0.3",
+    # Pinned exactly (and matched in .pre-commit-config.yaml) so local runs and CI
+    # use the same versions. Unpinned, new releases broke CI.
+    "mypy==2.4.1",
+    "ruff==0.17.7",
     "pre-commit>=3.6",
     "anthropic>=0.96,<1.0",
     "vcrpy>=8.1,<9",
@@ -72,11 +74,14 @@ perplexity-api = [
 openai = [
     "openai>=1.30,<2",
 ]
+# Everything the three notebooks in notebooks/ import or use.
 notebook = [
+    "xains[anthropic,openai,narrativity,dotenv]",
     "jupyter>=1.1,<2",
     "shap>=0.46,<1",
     "scikit-learn>=1.5,<2",
     "pandas>=2.2,<3",
+    "dice-ml>=0.12,<1",
 ]
 dotenv = [
     "python-dotenv>=1.0",
@@ -90,6 +95,7 @@ local = [
 [project.urls]
 Repository = "https://github.com/ADMAntwerp/xains"
 Issues = "https://github.com/ADMAntwerp/xains/issues"
+Documentation = "https://xains.readthedocs.io"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/xains"]
@@ -175,10 +181,13 @@ ignore_missing_imports = true
 # ---------- Pytest ----------
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra --strict-markers --strict-config"
+# -m 'not live' keeps plain `pytest` from calling paid APIs. A later -m on the
+# command line overrides it: `pytest -m live` runs only the live tests.
+addopts = "-ra --strict-markers --strict-config -m 'not live'"
 markers = [
-    "live: tests that call real LLM APIs (skipped by default)",
+    "live: tests that call real LLM APIs (deselected by default, select with -m live)",
     "slow: long-running tests",
+    "needs_nltk_data: needs NLTK corpora (punkt_tab, averaged_perceptron_tagger_eng, cmudict)",
 ]
 
 [tool.coverage.run]

@@ -175,7 +175,7 @@ def test_instance_id_forwarded_unchanged() -> None:
 
 def test_keyword_only_beyond_prediction() -> None:
     with pytest.raises(TypeError):
-        from_feature_importance(  # type: ignore[misc]
+        from_feature_importance(  # type: ignore[call-arg]
             {"age": 29},
             {"age": 0.1},
             Prediction(predicted_class=1),

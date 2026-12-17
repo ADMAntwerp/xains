@@ -11,6 +11,7 @@ half; both-``None`` returns an empty ``HybridGrades`` with no raise
 (mirroring the Explainer's partial-extraction dispatch, ADR 0040).
 """
 
+import inspect
 from typing import Any
 
 import pytest
@@ -21,6 +22,7 @@ from xains import (
     CounterfactualFeatureClaim,
     CounterfactualGrades,
     DatasetSchema,
+    ExplanationConfig,
     ExtractionGrades,
     FeatureClaim,
     FeatureSchema,
@@ -131,12 +133,29 @@ def test_grade_hybrid_forwards_k_to_extraction_grader() -> None:
     """``k`` must be threaded to grade_extraction (affects coverage)."""
     schema = _schema()
     req = _request()
-    fi_ext = _fi_extraction()
+    # Mentions only age, the second contribution by |importance|.
+    fi_ext = NarrativeExtraction(
+        features={"age": _fi_claim("age", rank=1, sign=-1, value=29)},
+        hallucinations=[],
+        prompt_version="2",
+        model_name="test",
+    )
     cf_ext = _cf_extraction()
 
     hg = grade_hybrid(fi_ext, cf_ext, req, schema, narrative_text="n", k=1)
     expected_fi = grade_extraction(fi_ext, req, schema, narrative_text="n", k=1)
     assert hg.feature_importance == expected_fi
+    # top-1 = {dti}, so age does not count. The default top-5 = {dti, age} gives 0.5.
+    assert hg.feature_importance is not None
+    assert hg.feature_importance.coverage == 0.0
+    default_hg = grade_hybrid(fi_ext, cf_ext, req, schema, narrative_text="n")
+    assert default_hg.feature_importance is not None
+    assert default_hg.feature_importance.coverage == 0.5
+
+
+def test_grade_hybrid_default_k_matches_explanation_config_top_k() -> None:
+    default_k = inspect.signature(grade_hybrid).parameters["k"].default
+    assert default_k == ExplanationConfig(mode="feature_importance").top_k_features
 
 
 # ====================================================== partial grading

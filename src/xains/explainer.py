@@ -26,12 +26,18 @@ from xains.guardrails.types import (
     NarrativeExtraction,
 )
 from xains.providers.base import LLMProvider
-from xains.schema import DatasetSchema
+from xains.schema import DatasetSchema, Modality
 from xains.types import (
     ExplanationMode,
     ExplanationRequest,
     ExplanationResult,
     TabularExplanationRequest,
+)
+
+_MISSING_JUDGE_MESSAGE = (
+    "extract_narrative=True requires judge_llm to be passed "
+    "to Explainer(...). Pass an LLMProvider as judge_llm, or "
+    "set ExplanationConfig(extract_narrative=False)."
 )
 
 
@@ -54,7 +60,28 @@ def _merge_token_counts(
 
 
 class Explainer:
-    """Generate natural-language explanations from pre-computed attributions."""
+    """Generate natural-language explanations from pre-computed attributions.
+
+    Construction fails fast, before any LLM call, on setups that cannot work.
+
+    Args:
+        schema: The dataset schema. Its modality must be tabular.
+        generator: Writes the narrative, for example an
+            ``LLMNarrativeGenerator`` or a ``TemplatedNarrativeGenerator``.
+        config: Deployment-wide settings. Defaults to
+            ``ExplanationConfig(mode="feature_importance")``, which leaves
+            ``run_guardrails`` and ``extract_narrative`` on and so needs a
+            ``judge_llm``.
+        judge_llm: The LLM that extracts the claims a narrative makes, for
+            grading. Required when ``run_guardrails`` and ``extract_narrative``
+            are both on.
+
+    Raises:
+        NotImplementedError: If the schema's modality is not tabular. The text,
+            image and graph types are experimental.
+        ValueError: If ``config.run_guardrails`` and ``config.extract_narrative``
+            are both on and ``judge_llm`` is ``None``.
+    """
 
     def __init__(
         self,
@@ -63,14 +90,84 @@ class Explainer:
         config: ExplanationConfig | None = None,
         judge_llm: LLMProvider | None = None,
     ) -> None:
+        if schema.modality != Modality.TABULAR:
+            raise NotImplementedError(
+                "Explainer supports only the 'tabular' modality end to end (got schema "
+                f"modality {schema.modality.value!r}). The text, image and graph types "
+                "are experimental placeholders."
+            )
         self.schema = schema
         self.generator = generator
         self.config = config if config is not None else ExplanationConfig(mode="feature_importance")
-        # No fallback to a generator-held LLM; explain() validates when
-        # extraction is requested.
+        # No fallback to a generator-held LLM.
+        if self.config.run_guardrails and self.config.extract_narrative and judge_llm is None:
+            raise ValueError(_MISSING_JUDGE_MESSAGE)
         self.judge_llm = judge_llm
 
     def explain(self, request: ExplanationRequest) -> ExplanationResult:
+        """Generate the explanation for one request and extract its claims if enabled.
+
+        Checks ``request`` against the schema and ``config.mode``, then asks the
+        generator for the narrative. When ``config.run_guardrails`` and
+        ``config.extract_narrative`` are both on, ``judge_llm`` then extracts the
+        claims the narrative makes: feature-importance claims in
+        ``"feature_importance"`` mode, counterfactual claims in ``"counterfactual"``
+        mode and both in ``"feature_importance_counterfactual"`` mode. A judge
+        reply that cannot be parsed does not raise. It becomes an advisory entry
+        in ``guardrails`` and leaves that extraction ``None``. Errors from the
+        generator, its prompt template and the LLM providers propagate unchanged.
+
+        Args:
+            request (TabularExplanationRequest): The instance to explain. Its
+                modality must match the schema's, so only a
+                ``TabularExplanationRequest`` is accepted.
+
+        Returns:
+            The narrative ``text`` and its audit metadata, which records the
+            mode, the rendered prompt and raw LLM reply, the model name, token
+            counts, latency and guardrail results. The prompt, reply, model name
+            and token counts are ``None`` for the templated generators. When
+            extraction ran, ``narrative_extraction`` or
+            ``counterfactual_extraction`` (both in the hybrid mode) holds the
+            extracted claims for ``grade_extraction``, ``grade_counterfactual``
+            or ``grade_hybrid``, and ``guardrail_tokens_used`` holds the judge's
+            token counts.
+
+        Raises:
+            ValueError: If the request's modality does not match the schema's.
+            ValueError: If ``config.mode`` is ``"counterfactual"`` or
+                ``"feature_importance_counterfactual"`` and
+                ``request.counterfactual`` is ``None``.
+            ValueError: If ``config.mode`` is ``"feature_importance"`` or
+                ``"feature_importance_counterfactual"`` and
+                ``request.contributions`` is empty.
+            ValueError: If extraction is on and ``judge_llm`` is ``None``. The
+                constructor already rejects this, so it happens only when
+                ``config`` or ``judge_llm`` changed after construction.
+
+        Warns:
+            UserWarning: If the counterfactual predicts the same class as the
+                factual prediction.
+
+        Example:
+            ``schema`` is a tabular ``DatasetSchema``, ``request`` a
+            ``TabularExplanationRequest`` and ``llm`` any ``LLMProvider``::
+
+                from xains import Explainer, ExplanationConfig, LLMNarrativeGenerator
+                from xains.prompts import FeatureImportanceTabularPromptTemplate
+
+                explainer = Explainer(
+                    schema=schema,
+                    generator=LLMNarrativeGenerator(
+                        prompt_template=FeatureImportanceTabularPromptTemplate(),
+                        llm=llm,
+                    ),
+                    config=ExplanationConfig(mode="feature_importance"),
+                    judge_llm=llm,
+                )
+                result = explainer.explain(request)
+                print(result.text)
+        """
         self._validate_modality(request)
         self._warn_if_counterfactual_does_not_flip(request)
         mode = self._validate_mode(request)
@@ -92,11 +189,7 @@ class Explainer:
             and isinstance(request, TabularExplanationRequest)
         ):
             if self.judge_llm is None:
-                raise ValueError(
-                    "extract_narrative=True requires judge_llm to be passed "
-                    "to Explainer(...). Pass an LLMProvider as judge_llm, or "
-                    "set ExplanationConfig(extract_narrative=False)."
-                )
+                raise ValueError(_MISSING_JUDGE_MESSAGE)
             # Dispatch extraction by mode (ADR 0033, ADR 0040):
             # - "counterfactual"  -> CF extraction only
             # - "feature_importance" -> FI extraction only
@@ -176,18 +269,28 @@ class Explainer:
 
     def _validate_mode(self, request: ExplanationRequest) -> ExplanationMode:
         has_cf = request.counterfactual is not None
-        self._check_explicit_mode(self.config.mode, has_cf=has_cf)
+        has_contributions = len(request.contributions) > 0
+        self._check_explicit_mode(
+            self.config.mode, has_cf=has_cf, has_contributions=has_contributions
+        )
         return self.config.mode
 
     @staticmethod
-    def _check_explicit_mode(mode: ExplanationMode, *, has_cf: bool) -> None:
+    def _check_explicit_mode(
+        mode: ExplanationMode, *, has_cf: bool, has_contributions: bool
+    ) -> None:
         if mode == "counterfactual" and not has_cf:
             raise ValueError("config.mode='counterfactual' requires request.counterfactual.")
         if mode == "feature_importance_counterfactual" and not has_cf:
             raise ValueError(
                 "config.mode='feature_importance_counterfactual' requires request.counterfactual."
             )
-        # "feature_importance" has no prerequisites.
+        # "counterfactual" does not read the contributions, so they may be empty.
+        needs_contributions = mode in ("feature_importance", "feature_importance_counterfactual")
+        if needs_contributions and not has_contributions:
+            raise ValueError(
+                f"config.mode={mode!r} requires at least one entry in request.contributions."
+            )
 
     @staticmethod
     def _warn_if_counterfactual_does_not_flip(request: ExplanationRequest) -> None:

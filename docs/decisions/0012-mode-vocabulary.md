@@ -1,7 +1,7 @@
 # 0012. Explanation-mode vocabulary finalized
 
 Date: 2026-05-19
-Status: Accepted. Supersedes the mode-vocabulary portion of ADR 0003.
+Status: Accepted. Supersedes the mode-vocabulary portion of ADR 0003. The mode names `factual` and `factual_counterfactual` are superseded by ADR 0016.
 
 ## Context
 

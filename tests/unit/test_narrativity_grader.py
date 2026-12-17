@@ -49,6 +49,7 @@ class _ConstantProvider:
 _RICH_SCRIPT = [12.0, 10.0, 8.5, 7.5, 14.0, 10.0, 10.0, 10.0, 10.0, 10.0]
 
 
+@pytest.mark.needs_nltk_data
 def test_grade_narrativity_populates_all_fields_for_complete_narrative() -> None:
     provider = _FakeProvider(list(_RICH_SCRIPT))
     grades = grade_narrativity(SAMPLE_TEXT, provider)
@@ -73,12 +74,14 @@ def test_grade_narrativity_populates_all_fields_for_complete_narrative() -> None
     assert grades.n_sentences == 4
 
 
+@pytest.mark.needs_nltk_data
 def test_grade_narrativity_n_sentences_recorded() -> None:
     provider = _FakeProvider(list(_RICH_SCRIPT))
     grades = grade_narrativity(SAMPLE_TEXT, provider)
     assert grades.n_sentences == 4
 
 
+@pytest.mark.needs_nltk_data
 def test_grade_narrativity_handles_provider_failure_gracefully() -> None:
     """Provider returns None → PPL-dependent metrics None; text-only auxiliaries still populate."""
     provider = _ConstantProvider(value=None)
@@ -130,6 +133,7 @@ def test_grade_narrativity_handles_missing_nltk_gracefully(
     # call the provider directly). Intentionally not asserted.
 
 
+@pytest.mark.needs_nltk_data
 def test_grade_narrativity_handles_missing_scipy_gracefully(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

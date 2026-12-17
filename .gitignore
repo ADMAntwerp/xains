@@ -45,3 +45,8 @@ Thumbs.db
 # Env
 .env
 .env.local
+
+# Docs build output (conf.py copies the notebooks into docs/tutorials/generated/)
+docs/_build/
+docs/api/generated/
+docs/tutorials/generated/

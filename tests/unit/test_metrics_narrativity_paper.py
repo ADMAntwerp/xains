@@ -18,6 +18,8 @@ from xains.metrics.narrativity import (
     vcpr,
 )
 
+pytestmark = pytest.mark.needs_nltk_data
+
 SAMPLE_TEXT = (
     "The applicant was predicted to default. "
     "High debt to income drove the prediction. "

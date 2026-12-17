@@ -6,16 +6,17 @@ from xains import (
     DatasetSchema,
     Explainer,
     ExplanationConfig,
-    GraphExplanationRequest,
-    ImageExplanationRequest,
     LLMNarrativeGenerator,
     Prediction,
     TabularContribution,
     TabularCounterfactual,
     TabularExplanationRequest,
+    TemplatedCounterfactualGenerator,
+    TemplatedHybridGenerator,
+    TemplatedNarrativeGenerator,
     TextExplanationRequest,
 )
-from xains.prompts import EchoPromptTemplate
+from xains.prompts import EchoPromptTemplate, FeatureImportanceTabularPromptTemplate
 from xains.providers import MockLLMProvider
 from xains.providers.base import LLMResponse
 
@@ -44,23 +45,21 @@ def test_tabular_round_trip(
     assert result.latency_ms is not None and result.latency_ms >= 0.0
 
 
-def test_text_round_trip(text_schema: DatasetSchema, text_request: TextExplanationRequest) -> None:
-    result = _explainer(text_schema).explain(text_request)
-    assert result.mode == "feature_importance"
-
-
-def test_image_round_trip(
-    image_schema: DatasetSchema, image_request: ImageExplanationRequest
+@pytest.mark.parametrize("schema_fixture", ["text_schema", "image_schema", "graph_schema"])
+def test_non_tabular_schema_raises_at_construction(
+    schema_fixture: str, request: pytest.FixtureRequest
 ) -> None:
-    result = _explainer(image_schema).explain(image_request)
-    assert result.mode == "feature_importance"
-
-
-def test_graph_round_trip(
-    graph_schema: DatasetSchema, graph_request: GraphExplanationRequest
-) -> None:
-    result = _explainer(graph_schema).explain(graph_request)
-    assert result.mode == "feature_importance"
+    """Only 'tabular' works end to end. Other modalities fail in __init__, not in explain()."""
+    schema = request.getfixturevalue(schema_fixture)
+    llm = MockLLMProvider(responses=["ok"])
+    with pytest.raises(NotImplementedError, match=r"only the 'tabular' modality") as excinfo:
+        Explainer(
+            schema=schema,
+            generator=LLMNarrativeGenerator(prompt_template=EchoPromptTemplate(), llm=llm),
+            judge_llm=llm,
+        )
+    assert "text, image and graph types are experimental placeholders" in str(excinfo.value)
+    assert llm._index == 0  # no LLM call was made
 
 
 # ---------------------------------------------------------------- #
@@ -165,48 +164,184 @@ def test_cf_flipping_class_does_not_warn(tabular_schema: DatasetSchema) -> None:
 
 
 # ---------------------------------------------------------------- #
-# Phase-1 behavior change: judge_llm-None fail-fast                #
+# judge_llm-None fail-fast                                         #
 # ---------------------------------------------------------------- #
 
 
-def test_explain_raises_when_extract_narrative_true_and_judge_llm_none(
-    tabular_schema: DatasetSchema, tabular_request: TabularExplanationRequest
+def test_construction_raises_when_extract_narrative_true_and_judge_llm_none(
+    tabular_schema: DatasetSchema,
 ) -> None:
-    """``config.extract_narrative=True`` with ``judge_llm=None`` must raise a
-    clear ``ValueError`` — replacing the silent ``judge_llm = self.llm``
-    fallback present in the pre-refactor Explainer.
-
-    NOTE — TEST-MIGRATION EXCEPTION. When the NarrativeGenerator refactor
-    lands, this test's construction shape migrates to the new signature:
-
+    """The default config extracts claims, so a missing judge fails in __init__,
+    before explain() could spend a generator call."""
+    gen_llm = MockLLMProvider(responses=["the applicant Defaulted"])
+    with pytest.raises(ValueError, match=r"extract_narrative=True requires judge_llm"):
         Explainer(
             schema=tabular_schema,
-            generator=LLMNarrativeGenerator(
-                prompt_template=EchoPromptTemplate(),
-                llm=MockLLMProvider(responses=["the applicant Defaulted"]),
-            ),
-            # judge_llm deliberately omitted to provoke the new ValueError
+            generator=LLMNarrativeGenerator(prompt_template=EchoPromptTemplate(), llm=gen_llm),
+            # judge_llm deliberately omitted to provoke the ValueError
         )
+    assert gen_llm._index == 0
 
-    The ``judge_llm`` omission is INTENTIONAL — it is what triggers the
-    new error. The standard 17-site migration rule (always preserve the
-    fallback by adding ``judge_llm=L`` explicitly) does NOT apply to this
-    test.
 
-    Pre-refactor red state: this test fails with 'DID NOT RAISE ValueError'
-    because today's code silently falls back to ``self.llm`` as the judge
-    and ``explain()`` completes successfully.
-    """
+@pytest.mark.parametrize(
+    "config",
+    [
+        ExplanationConfig(mode="feature_importance", run_guardrails=False),
+        ExplanationConfig(mode="feature_importance", extract_narrative=False),
+    ],
+)
+def test_construction_without_judge_llm_is_valid_when_extraction_is_off(
+    tabular_schema: DatasetSchema,
+    tabular_request: TabularExplanationRequest,
+    config: ExplanationConfig,
+) -> None:
     explainer = Explainer(
         schema=tabular_schema,
         generator=LLMNarrativeGenerator(
-            prompt_template=EchoPromptTemplate(),
-            llm=MockLLMProvider(responses=["the applicant Defaulted"]),
+            prompt_template=EchoPromptTemplate(), llm=MockLLMProvider(responses=["ok"])
         ),
-        # judge_llm deliberately omitted to provoke the new ValueError
+        config=config,
     )
+    result = explainer.explain(tabular_request)
+    assert result.text == "ok"
+    assert result.narrative_extraction is None
+
+
+def test_explain_still_checks_judge_llm_at_runtime(
+    tabular_schema: DatasetSchema, tabular_request: TabularExplanationRequest
+) -> None:
+    """The explain()-time check stays as a backstop if judge_llm is cleared after __init__."""
+    llm = MockLLMProvider(responses=["the applicant Defaulted"])
+    explainer = Explainer(
+        schema=tabular_schema,
+        generator=LLMNarrativeGenerator(prompt_template=EchoPromptTemplate(), llm=llm),
+        judge_llm=llm,
+    )
+    explainer.judge_llm = None
     with pytest.raises(ValueError, match=r"extract_narrative=True requires judge_llm"):
         explainer.explain(tabular_request)
+
+
+# ---------------------------------------------------------------- #
+# Contributions required by mode                                   #
+# ---------------------------------------------------------------- #
+
+
+def _request_with(
+    *, contributions: list[TabularContribution], counterfactual: bool
+) -> TabularExplanationRequest:
+    return TabularExplanationRequest(
+        features={"age": 29, "dti": 0.41},
+        prediction=Prediction(predicted_class=1, probabilities={0: 0.2, 1: 0.8}),
+        contributions=contributions,
+        counterfactual=(
+            TabularCounterfactual(predicted_class=0, features={"age": 29, "dti": 0.20})
+            if counterfactual
+            else None
+        ),
+    )
+
+
+_DTI = TabularContribution(name="dti", value=0.41, importance=0.37)
+
+
+def test_feature_importance_mode_accepts_contributions(tabular_schema: DatasetSchema) -> None:
+    explainer = Explainer(
+        schema=tabular_schema,
+        generator=TemplatedNarrativeGenerator(),
+        config=ExplanationConfig(mode="feature_importance", extract_narrative=False),
+    )
+    result = explainer.explain(_request_with(contributions=[_DTI], counterfactual=False))
+    assert result.mode == "feature_importance"
+    assert "dti" in result.text
+
+
+def test_feature_importance_mode_rejects_empty_contributions(
+    tabular_schema: DatasetSchema,
+) -> None:
+    gen_llm = MockLLMProvider(responses=["never generated"])
+    explainer = Explainer(
+        schema=tabular_schema,
+        generator=LLMNarrativeGenerator(
+            prompt_template=FeatureImportanceTabularPromptTemplate(), llm=gen_llm
+        ),
+        config=ExplanationConfig(mode="feature_importance"),
+        judge_llm=MockLLMProvider(),
+    )
+    with pytest.raises(
+        ValueError,
+        match=r"config\.mode='feature_importance' requires at least one entry in "
+        r"request\.contributions",
+    ):
+        explainer.explain(_request_with(contributions=[], counterfactual=False))
+    assert gen_llm._index == 0  # rejected before the generator call
+
+
+def test_counterfactual_mode_accepts_empty_contributions(tabular_schema: DatasetSchema) -> None:
+    """A counterfactual-only request needs no placeholder attribution."""
+    explainer = Explainer(
+        schema=tabular_schema,
+        generator=TemplatedCounterfactualGenerator(),
+        config=ExplanationConfig(mode="counterfactual", extract_narrative=False),
+    )
+    result = explainer.explain(_request_with(contributions=[], counterfactual=True))
+    assert result.mode == "counterfactual"
+    assert result.text == (
+        "To change the prediction from Defaulted to Repaid, "
+        "dti would need to change from 0.41 to 0.2."
+    )
+
+
+def test_counterfactual_mode_still_accepts_a_placeholder_contribution(
+    tabular_schema: DatasetSchema,
+) -> None:
+    """Requests built with a dummy contribution (as older notebooks do) stay valid."""
+    placeholder = TabularContribution(name="age", value=29, importance=0.0)
+    explainer = Explainer(
+        schema=tabular_schema,
+        generator=TemplatedCounterfactualGenerator(),
+        config=ExplanationConfig(mode="counterfactual", extract_narrative=False),
+    )
+    result = explainer.explain(_request_with(contributions=[placeholder], counterfactual=True))
+    assert result.mode == "counterfactual"
+
+
+def test_counterfactual_mode_rejects_missing_counterfactual(
+    tabular_schema: DatasetSchema,
+) -> None:
+    explainer = Explainer(
+        schema=tabular_schema,
+        generator=TemplatedCounterfactualGenerator(),
+        config=ExplanationConfig(mode="counterfactual", extract_narrative=False),
+    )
+    with pytest.raises(ValueError, match=r"requires request\.counterfactual"):
+        explainer.explain(_request_with(contributions=[], counterfactual=False))
+
+
+def test_hybrid_mode_accepts_contributions_and_counterfactual(
+    tabular_schema: DatasetSchema,
+) -> None:
+    explainer = Explainer(
+        schema=tabular_schema,
+        generator=TemplatedHybridGenerator(),
+        config=ExplanationConfig(mode="feature_importance_counterfactual", extract_narrative=False),
+    )
+    result = explainer.explain(_request_with(contributions=[_DTI], counterfactual=True))
+    assert result.mode == "feature_importance_counterfactual"
+
+
+def test_hybrid_mode_rejects_empty_contributions(tabular_schema: DatasetSchema) -> None:
+    explainer = Explainer(
+        schema=tabular_schema,
+        generator=TemplatedHybridGenerator(),
+        config=ExplanationConfig(mode="feature_importance_counterfactual", extract_narrative=False),
+    )
+    with pytest.raises(
+        ValueError,
+        match=r"config\.mode='feature_importance_counterfactual' requires at least one entry "
+        r"in request\.contributions",
+    ):
+        explainer.explain(_request_with(contributions=[], counterfactual=True))
 
 
 # ---------------------------------------------------------------- #
@@ -394,22 +529,21 @@ def test_counterfactual_mode_cf_extraction_failure_logs_advisory(
 def test_counterfactual_mode_judge_llm_none_raises_shared_value_error(
     tabular_schema: DatasetSchema,
 ) -> None:
-    """The judge_llm-None guard is mode-agnostic; mode='counterfactual' fires the same error."""
+    """The judge_llm-None guard is mode-agnostic. mode='counterfactual' fires the same error."""
     gen_llm = MockLLMProvider(responses=["a CF narrative"])
 
     from xains.prompts import CounterfactualTabularPromptTemplate
 
-    explainer = Explainer(
-        schema=tabular_schema,
-        generator=LLMNarrativeGenerator(
-            prompt_template=CounterfactualTabularPromptTemplate(), llm=gen_llm
-        ),
-        config=ExplanationConfig(mode="counterfactual"),
-        # judge_llm deliberately omitted
-    )
-
     with pytest.raises(ValueError, match=r"extract_narrative=True requires judge_llm"):
-        explainer.explain(_cf_request(tabular_schema))
+        Explainer(
+            schema=tabular_schema,
+            generator=LLMNarrativeGenerator(
+                prompt_template=CounterfactualTabularPromptTemplate(), llm=gen_llm
+            ),
+            config=ExplanationConfig(mode="counterfactual"),
+            # judge_llm deliberately omitted
+        )
+    assert gen_llm._index == 0
 
 
 # ---------------------------------------------------------------- #

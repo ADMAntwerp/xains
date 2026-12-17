@@ -48,8 +48,17 @@ class TargetSchema(BaseModel):
 
     name: str = Field(min_length=1)
     description: str = Field(min_length=1)
+    """Description of the target. Stored with the schema but not used yet. The
+    tabular prompt templates, the templated generators, claim extraction and the
+    metrics ignore it. A custom ``PromptTemplate`` can read it from the
+    ``schema`` passed to ``render()``."""
     classes: dict[int | str, str] = Field(min_length=2)
     class_descriptions: dict[int | str, str] | None = None
+    """Optional longer description per class. Its keys must be a subset of
+    ``classes``. Stored with the schema but not used yet. The tabular prompt
+    templates, the templated generators, claim extraction and the metrics ignore
+    it. A custom ``PromptTemplate`` can read it from the ``schema`` passed to
+    ``render()``."""
 
     @model_validator(mode="after")
     def _class_descriptions_match_classes(self) -> Self:
@@ -64,15 +73,26 @@ class TargetSchema(BaseModel):
 
 
 class TextSpec(BaseModel):
-    """Text-modality metadata."""
+    """Text-modality metadata (experimental).
+
+    The text, image and graph types are experimental. :class:`~xains.Explainer`
+    does not support them yet and raises ``NotImplementedError`` for a schema
+    that is not tabular. Only tabular data is supported end to end.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     language: str = "en"
+    """Language of the texts. Stored with the schema but not used yet."""
 
 
 class ImageSpec(BaseModel):
-    """Image-modality metadata."""
+    """Image-modality metadata (experimental).
+
+    The text, image and graph types are experimental. :class:`~xains.Explainer`
+    does not support them yet and raises ``NotImplementedError`` for a schema
+    that is not tabular. Only tabular data is supported end to end.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -82,7 +102,12 @@ class ImageSpec(BaseModel):
 
 
 class GraphSpec(BaseModel):
-    """Graph-modality metadata."""
+    """Graph-modality metadata (experimental).
+
+    The text, image and graph types are experimental. :class:`~xains.Explainer`
+    does not support them yet and raises ``NotImplementedError`` for a schema
+    that is not tabular. Only tabular data is supported end to end.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -101,7 +126,15 @@ class DatasetSchema(BaseModel):
 
     modality: Modality
     name: str = Field(min_length=1)
+    """Name of the dataset. Stored with the schema but not used yet. The tabular
+    prompt templates, the templated generators, claim extraction and the metrics
+    ignore it. A custom ``PromptTemplate`` can read it from the ``schema``
+    passed to ``render()``."""
     description: str = Field(min_length=1)
+    """Description of the dataset. Stored with the schema but not used yet. The
+    tabular prompt templates, the templated generators, claim extraction and the
+    metrics ignore it. A custom ``PromptTemplate`` can read it from the
+    ``schema`` passed to ``render()``."""
     target: TargetSchema
 
     # Modality-specific payloads. Exactly one combination is valid per modality;

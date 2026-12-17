@@ -1,7 +1,7 @@
 # 0003. Data model: pydantic v2 discriminated unions
 
 Date: 2026-04-23
-Status: Accepted
+Status: Accepted. The mode-vocabulary portion is superseded by ADR 0012.
 
 ## Context
 

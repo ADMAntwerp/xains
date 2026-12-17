@@ -31,4 +31,5 @@ class DisabledProvider:
     """Always returns ``None``. Use as the default when perplexity is not wanted."""
 
     def compute(self, text: str) -> float | None:
+        """Return ``None`` for any ``text``. No perplexity is computed."""
         return None

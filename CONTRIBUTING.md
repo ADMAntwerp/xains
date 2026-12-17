@@ -20,7 +20,7 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
-The project supports Python 3.11 through 3.14. Optional integrations (SHAP, DiCE, LLM providers) live in extras and are not required for the core library.
+The project supports Python 3.11 through 3.14. Optional features live in extras and are not required for the core library: the LLM providers (`anthropic`, `openai`, `local`), the narrativity metrics (`narrativity`, `perplexity-hf`, `perplexity-api`, `textstat`), `dotenv` and `notebook`. The `dev` extra installs the test, lint and type-check tools and the optional packages the tests use.
 
 ## Running the checks
 
@@ -33,7 +33,24 @@ mypy src tests
 pytest
 ```
 
+Plain `pytest` deselects the tests marked `live`, which call paid APIs. To run them, set `ANTHROPIC_API_KEY` and `TOGETHER_API_KEY` and run `pytest -m live`. A live test whose key is not set is skipped. Tests that need NLTK data skip when it is missing. Download it with:
+
+```sh
+python -m nltk.downloader punkt_tab averaged_perceptron_tagger_eng cmudict
+```
+
 A `.pre-commit-config.yaml` is provided; install the hooks with `pre-commit install` to run formatting and linting automatically on each commit.
+
+## Building the documentation
+
+The documentation in `docs/` is built with Sphinx 9.2, which needs Python 3.13 or later. Install the pinned build environment and build with warnings as errors, as Read the Docs does:
+
+```sh
+pip install -r docs/requirements.txt -e .
+python -m sphinx -T -n -W --keep-going -b html docs docs/_build/html
+```
+
+The quickstart page is executed during the build. It runs offline and needs no API key. To update the pins, edit `docs/requirements.in` and regenerate `docs/requirements.txt` with the `uv pip compile` command in its header.
 
 ## Project conventions
 

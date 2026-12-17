@@ -16,6 +16,7 @@ from xains.prompts.base import PromptTemplate
 from xains.schema import DatasetSchema
 from xains.types import ExplanationRequest, TabularExplanationRequest
 
+#: Default ``system_template`` of ``HybridTabularPromptTemplate``.
 DEFAULT_SYSTEM_TEMPLATE = (
     "You are explaining a model prediction for the '{target_name}' target in two parts. "
     "First, explain why the model made its prediction, based on the feature contributions. "
@@ -30,6 +31,7 @@ DEFAULT_SYSTEM_TEMPLATE = (
     "{narrative_rules}"
 )
 
+#: Default ``user_template`` of ``HybridTabularPromptTemplate``.
 DEFAULT_USER_TEMPLATE = (
     "Prediction: {prediction}.\n"
     "Top contributions by magnitude:\n"
@@ -112,6 +114,17 @@ class HybridTabularPromptTemplate(PromptTemplate):
         schema: DatasetSchema,
         config: ExplanationConfig,
     ) -> tuple[str, str]:
+        """Return the ``(system_prompt, user_prompt)`` pair for a combined explanation.
+
+        Raises:
+            TypeError: If ``request`` is not a ``TabularExplanationRequest`` or
+                its counterfactual is not a ``TabularCounterfactual``.
+            ValueError: If ``request.counterfactual`` is ``None``, a contribution
+                names a feature that is not in ``schema.features``, a predicted
+                class is not in ``schema.target.classes``, a changed feature is
+                missing from the request's or the schema's features, or a
+                template holds an unknown ``{placeholder}``.
+        """
         if not isinstance(request, TabularExplanationRequest):
             raise TypeError(
                 f"HybridTabularPromptTemplate requires a TabularExplanationRequest, "

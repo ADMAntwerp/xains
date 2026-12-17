@@ -1,4 +1,6 @@
-"""Shared fixtures: one valid schema + request pair per modality."""
+"""Shared fixtures (one valid schema + request pair per modality) and the NLTK-data skip."""
+
+import functools
 
 import pytest
 
@@ -21,6 +23,50 @@ from xains import (
     TextSpec,
     TokenContribution,
 )
+
+# ------------------------------ NLTK data ---------------------------- #
+
+# NLTK packages the ``needs_nltk_data`` tests use, with the resource path
+# nltk.data.find() checks for each. The library (and textstat) download them
+# on first use, so a test session tries the same download once and skips the
+# marked tests, rather than failing them, when the data stays unavailable
+# (for example offline).
+_NLTK_RESOURCES = {
+    "punkt_tab": "tokenizers/punkt_tab/english/",
+    "averaged_perceptron_tagger_eng": "taggers/averaged_perceptron_tagger_eng/",
+    "cmudict": "corpora/cmudict",
+}
+
+
+@functools.cache
+def _missing_nltk_data() -> tuple[str, ...]:
+    try:
+        import nltk
+    except ImportError:
+        return ()  # the missing-extra tests cover this case
+    missing = []
+    for package, resource in _NLTK_RESOURCES.items():
+        try:
+            nltk.data.find(resource)
+        except LookupError:
+            nltk.download(package, quiet=True)
+            try:
+                nltk.data.find(resource)
+            except LookupError:
+                missing.append(package)
+    return tuple(missing)
+
+
+def pytest_runtest_setup(item: pytest.Item) -> None:
+    if item.get_closest_marker("needs_nltk_data") is None:
+        return
+    missing = _missing_nltk_data()
+    if missing:
+        pytest.skip(
+            f"NLTK data unavailable ({', '.join(missing)}). Install it with: "
+            "python -m nltk.downloader punkt_tab averaged_perceptron_tagger_eng cmudict"
+        )
+
 
 # ------------------------------ tabular ------------------------------ #
 

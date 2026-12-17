@@ -7,6 +7,7 @@ from xains.prompts.base import PromptTemplate
 from xains.schema import DatasetSchema
 from xains.types import ExplanationRequest, TabularExplanationRequest
 
+#: Default ``system_template`` of ``FeatureImportanceTabularPromptTemplate``.
 DEFAULT_SYSTEM_TEMPLATE = (
     "You are explaining a model prediction for the '{target_name}' target. "
     "Audience: {audience}. Tone: {tone}. "
@@ -15,6 +16,7 @@ DEFAULT_SYSTEM_TEMPLATE = (
     "{narrative_rules}"
 )
 
+#: Default ``user_template`` of ``FeatureImportanceTabularPromptTemplate``.
 DEFAULT_USER_TEMPLATE = (
     "Prediction: {prediction}.\nTop contributions by magnitude:\n{contributions}"
 )
@@ -79,6 +81,15 @@ class FeatureImportanceTabularPromptTemplate(PromptTemplate):
         schema: DatasetSchema,
         config: ExplanationConfig,
     ) -> tuple[str, str]:
+        """Return the ``(system_prompt, user_prompt)`` pair for a feature-importance explanation.
+
+        Raises:
+            TypeError: If ``request`` is not a ``TabularExplanationRequest``.
+            ValueError: If a contribution names a feature that is not in
+                ``schema.features``, the predicted class is not in
+                ``schema.target.classes``, or a template holds an unknown
+                ``{placeholder}``.
+        """
         if not isinstance(request, TabularExplanationRequest):
             raise TypeError(
                 f"FeatureImportanceTabularPromptTemplate requires a TabularExplanationRequest, "

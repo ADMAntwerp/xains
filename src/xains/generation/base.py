@@ -19,10 +19,11 @@ from xains.types import ExplanationRequest
 class GenerationResult:
     """Output of ``NarrativeGenerator.generate()``.
 
-    The LLM path populates all fields. A future templated path leaves
-    ``prompt``, ``model_name``, ``raw_llm_response``, and ``tokens_used``
-    as ``None`` - those fields describe the LLM call specifically, not
-    "what was generated".
+    The LLM path populates all fields, except ``tokens_used`` when the
+    provider reports no usage and ``guardrails`` when ``config.run_guardrails``
+    is off. The templated generators leave ``prompt``, ``model_name``,
+    ``raw_llm_response``, ``tokens_used`` and ``guardrails`` as ``None``. The
+    first four describe the LLM call specifically, not "what was generated".
     """
 
     text: str

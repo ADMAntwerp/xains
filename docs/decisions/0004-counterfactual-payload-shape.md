@@ -1,7 +1,7 @@
 # 0004. Counterfactual payload shape: list of pre-computed instances
 
 Date: 2026-04-23
-Status: Accepted
+Status: Accepted. The list shape is superseded by ADR 0031, which allows one counterfactual per request.
 
 ## Context
 

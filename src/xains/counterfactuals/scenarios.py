@@ -29,13 +29,14 @@ def build_scenarios(
     request: TabularExplanationRequest,
     schema: DatasetSchema,
 ) -> CounterfactualScenario:
-    """Build the :class:`CounterfactualScenario` for ``request.counterfactual``.
+    """Build the :class:`~xains.counterfactuals.CounterfactualScenario` for
+    ``request.counterfactual``.
 
     Per ADR 0031 a request carries exactly one counterfactual (or
     ``None``). Raises ``ValueError`` when the counterfactual is missing
     or its predicted_class is not in ``schema.target.classes``; raises
     ``TypeError`` when the counterfactual is not a
-    :class:`TabularCounterfactual`.
+    :class:`~xains.TabularCounterfactual`.
     """
     cf = request.counterfactual
     if cf is None:

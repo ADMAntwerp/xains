@@ -9,6 +9,7 @@ import math
 from collections.abc import Sequence
 
 from xains.guardrails.types import NarrativeExtraction
+from xains.metrics.counterfactual_fidelity import _coerce_stated_number
 from xains.types import TabularContribution, TabularExplanationRequest
 
 
@@ -69,7 +70,10 @@ def value_faithfulness(
 
     ``bool`` is excluded from "numeric" (it subclasses ``int`` in Python but
     a True/False answer is not a feature-value comparison we want to score).
-    String, None, dict, or list values on either side are skipped.
+    The judge LLM may return a claimed number as a JSON string, so a claim
+    value that parses as a number (``"0.41"``) is compared on its value, as
+    in ADR 0034. Other strings, None, dict, or list values are skipped. The
+    contribution side is not coerced and must be a real number.
 
     ``None`` when no comparable numeric pairs exist.
     """
@@ -80,10 +84,11 @@ def value_faithfulness(
         c = contribs.get(name)
         if c is None:
             continue
-        if not _is_numeric(claim.value) or not _is_numeric(c.value):
+        stated = _coerce_stated_number(claim.value)
+        if stated is None or not _is_numeric(c.value):
             continue
         total += 1
-        if math.isclose(float(claim.value), float(c.value), abs_tol=atol, rel_tol=0.0):
+        if math.isclose(stated, float(c.value), abs_tol=atol, rel_tol=0.0):
             correct += 1
     if total == 0:
         return None
@@ -130,23 +135,23 @@ def rank_correlation(
     """Spearman rank correlation between narrative rank and ground-truth rank
     over resolved features common to extraction and request.
 
-    Ground-truth rank ranks contributions by descending ``abs(importance)``
-    with average-rank ties, computed over the full contribution list.
+    Both series are ranked within those common features, with average ranks
+    for ties, and the result is the Pearson correlation of the two rank
+    series (Spearman's rho). The ground-truth order is descending
+    ``abs(importance)``. A narrative that mentions only some of the features,
+    in the attributions' order, scores 1.0. Features it leaves out are
+    measured by ``coverage``, not here.
 
     ``None`` if fewer than two common features, or if either rank series has
-    zero variance (e.g. all contributions have equal magnitude).
+    zero variance (e.g. all common contributions have equal magnitude).
     """
     contribs = _contribution_index(request)
     common = [(name, claim) for name, claim in extraction.features.items() if name in contribs]
     if len(common) < 2:
         return None
 
-    all_names = [c.name for c in request.contributions]
-    all_abs = [abs(c.importance) for c in request.contributions]
-    all_gt_ranks = _average_ranks(all_abs)
-    gt_rank_by_name = dict(zip(all_names, all_gt_ranks, strict=True))
-
-    narrative_ranks = [float(claim.rank) for _, claim in common]
-    gt_ranks = [gt_rank_by_name[name] for name, _ in common]
+    # Rank 1 is the first narrative rank and the largest abs(importance).
+    narrative_ranks = _average_ranks([-float(claim.rank) for _, claim in common])
+    gt_ranks = _average_ranks([abs(contribs[name].importance) for name, _ in common])
 
     return _pearson(narrative_ranks, gt_ranks)

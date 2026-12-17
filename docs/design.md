@@ -2,7 +2,7 @@
 
 This document captures the architecture and the reasoning behind it. It's the
 single source of truth for "why is it shaped this way?" questions. Short-form
-decisions live in [`decisions/`](decisions/) as ADRs.
+decisions live in [`decisions/`](decisions/index.md) as ADRs.
 
 ## 1. Purpose
 
@@ -14,8 +14,11 @@ a human audience. Also evaluate the quality of that verbalization.
 
 **In.**
 - Instance-level explanations (not global).
-- Four modalities: tabular, text, image, graph (GNN).
-- Factual, contrastive ("why class A, not B"), and counterfactual explanations.
+- Tabular data, end to end. Request types for text, image and graph (GNN) exist
+  as experimental placeholders, and `Explainer` rejects them.
+- Feature-importance and counterfactual explanations, alone or combined in one
+  narrative. Contrastive explanations ("why class A, not B") are not supported
+  yet: requests accept `contrast_class`, but nothing uses it.
 - Evaluation: verbalization fidelity (LLM-as-judge), readability, narrativity
   metrics (incl. perplexity via pluggable providers).
 
@@ -33,11 +36,12 @@ Three layers:
 1. **Schema** (per model) — `DatasetSchema` with `FeatureSchema` /
    `TargetSchema` / per-modality `*Spec`. Set once; reused for every instance.
 2. **Request** (per instance) — polymorphic `*ExplanationRequest` discriminated
-   by `modality`. Contains features, prediction, contributions, optional
-   counterfactuals.
+   by `modality`. Contains features, prediction, contributions and an optional
+   counterfactual.
 3. **Config** (per call / per deployment) — `ExplanationConfig` controls
-   audience, language, length, tone, mode (factual / contrastive /
-   counterfactual / auto).
+   audience, length, tone and mode (`feature_importance` /
+   `counterfactual` / `feature_importance_counterfactual`). Its `language`
+   field is not used yet.
 
 Polymorphism is via pydantic v2 discriminated unions. See
 [`decisions/0003-data-model.md`](decisions/0003-data-model.md).
@@ -60,8 +64,10 @@ validation, not at inference.
 
 ## 5. Counterfactuals
 
-Accepted as a **list** of pre-computed instances (length ≥ 1). Single-CF is
-the degenerate case. See
+A request carries at most **one** pre-computed counterfactual, which may change
+several features at once. See
+[`decisions/0031-single-counterfactual-per-request.md`](decisions/0031-single-counterfactual-per-request.md),
+which supersedes the list shape of
 [`decisions/0004-counterfactual-payload-shape.md`](decisions/0004-counterfactual-payload-shape.md).
 
 Polymorphic in the same way requests are: `TabularCounterfactual`,
@@ -80,80 +86,93 @@ class LLMProvider(Protocol):
     def generate(self, system: str, user: str) -> LLMResponse: ...
 ```
 
-Concrete implementations in v0: `MockLLMProvider`. Planned: `AnthropicProvider`,
-`OpenAIProvider`, `LiteLLMProvider`, `OllamaProvider`. Per the Abstraction
-Rule in CLAUDE.md the Protocol stays because at least two concrete providers
-are committed for subsequent PRs.
+Concrete implementations: `AnthropicProvider`, `OpenAIProvider`,
+`OpenRouterProvider`, `OpenAICompatibleProvider`, `LocalServerProvider` (Ollama,
+vLLM, LM Studio), `LocalModelProvider` (in-process `transformers`) and
+`MockLLMProvider`. A `LiteLLMProvider` is not implemented.
 
 ## 7. Prompt Template Abstraction
 
 ABC `PromptTemplate.render(request, schema, config) -> (system, user)`.
 
-Concrete in v0: `EchoPromptTemplate` (renders full request as JSON; for
-testing). Planned: `FactualTabularPromptTemplate`, `ContrastivePromptTemplate`,
-`CounterfactualPromptTemplate`, plus modality-specific variants.
+Concrete: `FeatureImportanceTabularPromptTemplate`,
+`CounterfactualTabularPromptTemplate`, `HybridTabularPromptTemplate` and
+`EchoPromptTemplate` (renders the full request as JSON, for testing). Templates
+for contrastive explanations and for the text, image and graph modalities are
+not implemented.
 
 ## 8. Explainer (Orchestrator)
 
 Single class. Sync only. Responsibilities:
 
 1. Validate request modality matches schema modality.
-2. Resolve mode (factual / contrastive / counterfactual) from config + request.
-3. Render prompt via template.
-4. Call LLM via provider.
+2. Check that the request has what `config.mode` needs.
+3. Call the narrative generator. `LLMNarrativeGenerator` renders the prompt via
+   a template and calls the LLM via a provider. The templated generators need
+   no LLM.
+4. Optionally extract the narrative's claims with the judge LLM.
 5. Assemble `ExplanationResult` with audit metadata (prompt, raw response,
-   model name, tokens).
+   model name, tokens, guardrail results, extracted claims).
 
-Not in v0: guardrails, caching, retries, streaming, evaluation pipeline. Each
-gets its own PR and ADR when added.
+Not implemented: caching, retries, streaming. Grading is a separate step, done
+by the `grade_*` functions.
 
-## 9. Integrations (Planned, Not in v0)
+## 9. Integrations
 
 Adapter pattern. Named by **input shape**, not by upstream library:
 
 - `from_feature_importance(...)` → accepts SHAP, LIME, sklearn
   `feature_importances_`, permutation importance, integrated gradients,
   anything reducible to a signed scalar per feature.
-- `from_token_importance(...)` → text.
-- `from_region_importance(...)` → image.
-- `from_graph_importance(...)` → graph (node mask + edge mask).
+- `from_token_importance(...)` → text. Not implemented.
+- `from_region_importance(...)` → image. Not implemented.
+- `from_graph_importance(...)` → graph (node mask + edge mask). Not implemented.
 - `from_counterfactual_set(...)` → DiCE / Alibi / manual counterfactual bundles.
+  Not implemented. A counterfactual is passed directly as one
+  `TabularCounterfactual` per request.
 
-Each adapter lives in its own module in `xains/integrations/` and
-imports its upstream dep lazily with a clear `ImportError` if missing.
+Only `from_feature_importance` exists. It lives in
+`xains/integrations/feature_importance.py` and takes plain Python mappings, so
+it needs no upstream package. A future adapter that does would import it lazily,
+with a clear `ImportError` if it is missing.
 
-## 10. Evaluation (Planned, Not in v0)
+## 10. Evaluation
 
 Two axes:
 
-- **Verbalization fidelity** (does the text match the provided attributions?).
-  Rule-based checks first (every mentioned feature exists in schema; sign of
-  claimed effect matches importance sign; predicted class named in text
-  matches `prediction.predicted_class`). LLM-as-judge as a second, more
-  expensive layer.
-- **Narrativity** (readability, perplexity, type-token ratio, sentence-length
-  variance).
+- **Verbalization fidelity** (does the text match the provided explanation?).
+  A judge LLM extracts the narrative's claims and resolves each mentioned
+  feature to a schema name. Deterministic metrics then compare the claims with
+  the request: sign, value, rank, coverage and unresolved mentions for
+  attributions, and change fidelity, coverage and invented features for a
+  counterfactual. One rule-based check, `class_name_mentioned`, tests that the
+  predicted class label appears in the text.
+- **Narrativity** (the seven metrics of Cedro & Martens 2026, built from
+  perplexity, distinct bigrams, type-token ratio, verbs, connectives and
+  cause-effect markers), plus Flesch readability.
 
-Perplexity is the only metric that needs a language model. It goes behind a
-`PerplexityProvider` Protocol with at least:
+Perplexity is the only narrativity input that needs a language model. It goes
+behind a `PerplexityProvider` Protocol with these implementations:
 
-- `APILogprobProvider` — uses an LLM API's token-logprobs (no download).
-- `LocalHFProvider` — local causal LM (optional extra).
-- `ONNXProvider` — pre-quantized int8 model, CPU-fast, no torch dep.
-- `DisabledProvider` — returns `None`; evaluator degrades gracefully.
+- `OpenAICompatibleEchoProvider`: uses the token logprobs of an API's
+  `/v1/completions` endpoint (no download).
+- `HuggingFacePerplexityProvider`: local causal LM (`perplexity-hf` extra).
+- `DisabledProvider`: returns `None`, and the metrics that need perplexity
+  become `None`.
 
-CPU-only / air-gapped users pick `APILogprobProvider` or `DisabledProvider`.
+An ONNX provider is not implemented. CPU-only users pick
+`OpenAICompatibleEchoProvider` or a small local model.
 
 ## 11. Testing Strategy
 
-- `tests/unit/` — fast, no network, `MockLLMProvider`.
-- `tests/integration/` — cassette-based (recorded LLM responses).
-- `tests/live/` — real APIs, `@pytest.mark.live`, opt-in.
-- `tests/eval/` — evaluator self-tests on a small benchmark set.
+- `tests/unit/`: fast, no network, `MockLLMProvider`.
+- `tests/integration/`: provider tests, some of which replay recorded API
+  responses (VCR cassettes), plus the real-API tests marked
+  `@pytest.mark.live`, which are opt-in.
 
+There is no separate evaluation benchmark suite and no property-based testing.
 Every public function is tested. Every pydantic model has a valid-case and an
-invalid-case test. Property tests (hypothesis) for guardrails once those
-exist.
+invalid-case test.
 
 ## 12. Versioning and Stability
 

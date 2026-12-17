@@ -32,6 +32,12 @@ class MockLLMProvider:
         self._model_name = model_name
 
     def generate(self, system: str, user: str) -> LLMResponse:
+        """Return the next scripted response, or the callable's result for these prompts.
+
+        A list of responses is served in order and starts again from the first
+        once exhausted. ``model_name`` is the one given to the constructor and
+        ``tokens_used`` is always ``None``.
+        """
         if callable(self._responses):
             text = self._responses(system, user)
         else:

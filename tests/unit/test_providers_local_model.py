@@ -1,8 +1,9 @@
 """Unit tests for LocalModelProvider - in-process HuggingFace adapter.
 
-Zero real model downloads: ``transformers.AutoModelForCausalLM`` and
-``transformers.AutoTokenizer`` are monkeypatched with spies that record
-their calls and return prebuilt fake tensors. The tests pin:
+Zero real model downloads: a fake ``transformers`` module in ``sys.modules``
+provides ``AutoModelForCausalLM`` and ``AutoTokenizer`` spies that record
+their calls and return prebuilt fake tensors, so these tests do not need the
+``local`` extra. The tests pin:
 
 - lazy-import gating (base install without the ``local`` extra can
   ``import xains`` and ``from xains.providers import LocalModelProvider``;
@@ -16,10 +17,9 @@ their calls and return prebuilt fake tensors. The tests pin:
 - ``tokens_used`` in the ADR 0005 shape.
 """
 
-from __future__ import annotations
-
 import importlib
 import sys
+import types
 from typing import Any
 
 import pytest
@@ -45,7 +45,7 @@ class _FakeTensor:
             return _FakeRow(self._tokens[idx])
         raise TypeError(idx)
 
-    def to(self, _device: Any) -> _FakeTensor:
+    def to(self, _device: Any) -> "_FakeTensor":
         return self
 
 
@@ -54,7 +54,7 @@ class _FakeRow:
         self._ids = ids
         self.shape = (len(ids),)
 
-    def __getitem__(self, idx: slice) -> _FakeRow:
+    def __getitem__(self, idx: slice) -> "_FakeRow":
         return _FakeRow(self._ids[idx])
 
 
@@ -118,8 +118,7 @@ def _make_model(*, generated_len: int = 3) -> tuple[Any, dict[str, Any]]:
 
 
 def _patch_transformers(monkeypatch: pytest.MonkeyPatch, tokenizer: Any, model: Any) -> None:
-    """Redirect AutoTokenizer.from_pretrained / AutoModelForCausalLM.from_pretrained."""
-    import transformers
+    """Install a fake ``transformers`` module so these tests need no real extra."""
 
     class _FakeAutoTok:
         @staticmethod
@@ -131,8 +130,10 @@ def _patch_transformers(monkeypatch: pytest.MonkeyPatch, tokenizer: Any, model: 
         def from_pretrained(_name: str, **_kwargs: Any) -> Any:
             return model
 
-    monkeypatch.setattr(transformers, "AutoTokenizer", _FakeAutoTok)
-    monkeypatch.setattr(transformers, "AutoModelForCausalLM", _FakeAutoModel)
+    fake = types.ModuleType("transformers")
+    fake.AutoTokenizer = _FakeAutoTok  # type: ignore[attr-defined]
+    fake.AutoModelForCausalLM = _FakeAutoModel  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "transformers", fake)
 
 
 # ------------------------------------------------------ import-safety (extra absent)

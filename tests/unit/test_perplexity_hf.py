@@ -7,6 +7,7 @@ without GPU.
 
 import sys
 import warnings
+from typing import Any
 
 import pytest
 
@@ -15,10 +16,24 @@ from xains.metrics import HuggingFacePerplexityProvider, PerplexityProvider
 _TINY_MODEL = "sshleifer/tiny-gpt2"
 
 
+def _make_provider(**kwargs: Any) -> HuggingFacePerplexityProvider:
+    """Build the tiny-model provider, or skip (not fail) when it cannot load.
+
+    Skips when the ``perplexity-hf`` extra (torch, transformers) is not
+    installed, or when the model is neither cached nor downloadable (offline).
+    """
+    pytest.importorskip("torch")
+    pytest.importorskip("transformers")
+    try:
+        return HuggingFacePerplexityProvider(model_name=_TINY_MODEL, **kwargs)
+    except OSError as exc:  # offline and not in the Hugging Face cache
+        pytest.skip(f"{_TINY_MODEL} unavailable offline: {type(exc).__name__}")
+
+
 @pytest.fixture(scope="module")
 def hf_provider() -> HuggingFacePerplexityProvider:
     """Shared CPU provider; reused across tests that don't need fresh state."""
-    return HuggingFacePerplexityProvider(model_name=_TINY_MODEL, device="cpu")
+    return _make_provider(device="cpu")
 
 
 # ------------------------------------------------------ happy path
@@ -74,7 +89,7 @@ def test_hf_provider_returns_none_for_single_token(
 
 def test_hf_provider_truncation_emits_warning_once() -> None:
     """Long input exceeding max_length triggers a UserWarning on first call only."""
-    provider = HuggingFacePerplexityProvider(model_name=_TINY_MODEL, device="cpu", max_length=10)
+    provider = _make_provider(device="cpu", max_length=10)
     long_text = "The quick brown fox jumps over the lazy dog. " * 20
     with pytest.warns(UserWarning, match="exceeds max_length"):
         provider.compute(long_text)
@@ -90,7 +105,7 @@ def test_hf_provider_truncation_emits_warning_once() -> None:
 
 def test_hf_provider_custom_device_cpu() -> None:
     """Explicit device='cpu' is honored."""
-    provider = HuggingFacePerplexityProvider(model_name=_TINY_MODEL, device="cpu")
+    provider = _make_provider(device="cpu")
     assert provider._device == "cpu"
     result = provider.compute("Quick test sentence.")
     assert result is not None
@@ -98,7 +113,7 @@ def test_hf_provider_custom_device_cpu() -> None:
 
 def test_hf_provider_default_device_auto_detects() -> None:
     """device=None auto-detects: 'cuda' if available, else 'cpu'."""
-    provider = HuggingFacePerplexityProvider(model_name=_TINY_MODEL, device=None)
+    provider = _make_provider(device=None)
     assert provider._device in {"cuda", "cpu"}
 
 

@@ -16,8 +16,7 @@ class EchoPromptTemplate(PromptTemplate):
     """Render the request, schema, and config as a single JSON blob.
 
     The resulting prompt is useless for real LLMs but perfect for verifying
-    that the Explainer plumbing routes every field correctly across all four
-    modalities.
+    that the Explainer plumbing routes every field correctly.
     """
 
     _SYSTEM = "You are a mock explainer used for testing. Echo back a short acknowledgement only."

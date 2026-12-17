@@ -1,4 +1,4 @@
-"""Generate the vendored 30-row German Credit slice for notebooks/01_quickstart.ipynb.
+"""Generate the vendored 30-row German Credit slice used by the notebooks in notebooks/.
 
 Run once and commit ``notebooks/data/german_credit_sample.csv``. Deterministic
 at seed 42. Preserves the raw 20-feature schema: categorical columns stay as

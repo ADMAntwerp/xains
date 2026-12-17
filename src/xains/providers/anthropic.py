@@ -38,6 +38,17 @@ class AnthropicProvider:
         self._client: Any = None  # lazily constructed in generate()
 
     def generate(self, system: str, user: str) -> LLMResponse:
+        """Send one Messages API request and return the reply with its token usage.
+
+        The ``anthropic`` SDK is imported and the client created on the first
+        call. ``text`` joins the text blocks of the reply, ``model_name`` is the
+        model the API reports and ``tokens_used`` holds the input, output and
+        total token counts. Errors from the SDK propagate unchanged.
+
+        Raises:
+            ImportError: If the ``anthropic`` package is not installed. The
+                message names the ``xains[anthropic]`` extra.
+        """
         if self._client is None:
             try:
                 import anthropic

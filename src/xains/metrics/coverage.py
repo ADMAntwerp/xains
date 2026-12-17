@@ -1,29 +1,35 @@
 """Coverage and hallucination-count metrics."""
 
 from xains.guardrails.types import NarrativeExtraction
-from xains.schema import DatasetSchema
+from xains.prompts._blocks import select_top_contributions
+from xains.types import TabularExplanationRequest
 
 
-def coverage(extraction: NarrativeExtraction, schema: DatasetSchema, k: int) -> float:
-    """Fraction of (top-k of) schema features that the narrative resolved.
+def coverage(extraction: NarrativeExtraction, request: TabularExplanationRequest, k: int) -> float:
+    """Fraction of the top-k attributed features that the narrative resolved.
 
-    Denominator is ``min(k, n_schema_features)`` so a narrative can hit 1.0
-    by discussing the top-k features rather than all of them. Numerator is
-    the count of distinct schema features present in ``extraction.features``.
+    ``top_k`` is the set of features the generator is shown: the ``k``
+    contributions in ``request.contributions`` with the largest
+    ``abs(importance)``, widened to include every contribution tied with the
+    k-th one. This is the same selection the prompt templates use. Then::
 
-    Always defined: returns 0.0 when the schema has no features, when no
-    features were resolved, or both. Raises ``ValueError`` when ``k <= 0``
-    (caller bug, not degenerate input).
+        coverage = |resolved features in top_k| / |top_k|
+
+    where the resolved features are the keys of ``extraction.features``.
+    Hallucinations and resolved features outside ``top_k`` do not count.
+    Pass the ``top_k_features`` the narrative was generated with as ``k``.
+
+    The result is always in ``[0, 1]``. Returns 0.0 when ``top_k`` is empty
+    (the request has no contributions). Raises ``ValueError`` when ``k <= 0``
+    (caller bug, not degenerate input). See ADR 0045.
     """
     if k <= 0:
         raise ValueError(f"coverage: k must be >= 1; got {k}.")
-    n_schema = len(schema.features) if schema.features else 0
-    denominator = min(k, n_schema)
-    if denominator == 0:
+    top_k = {c.name for c in select_top_contributions(request.contributions, k)}
+    if not top_k:
         return 0.0
-    schema_names = {f.name for f in schema.features or []}
-    resolved = sum(1 for name in extraction.features if name in schema_names)
-    return resolved / denominator
+    resolved = sum(1 for name in top_k if name in extraction.features)
+    return resolved / len(top_k)
 
 
 def hallucination_count(extraction: NarrativeExtraction) -> int:

@@ -2,6 +2,7 @@
 
 from pydantic import BaseModel, ConfigDict
 
+from xains.config import ExplanationConfig
 from xains.guardrails.types import CounterfactualExtraction, NarrativeExtraction
 from xains.metrics.counterfactual_fidelity import (
     cf_coverage,
@@ -17,6 +18,10 @@ from xains.metrics.fidelity import (
 from xains.schema import DatasetSchema
 from xains.types import TabularExplanationRequest
 
+# Default ``k`` for coverage: the number of contributions a prompt shows under
+# the default ExplanationConfig, read from the model so the two cannot drift.
+_DEFAULT_TOP_K: int = ExplanationConfig.model_fields["top_k_features"].default
+
 
 class ExtractionGrades(BaseModel):
     """Aggregate of all per-extraction metrics (feature-importance path)."""
@@ -31,6 +36,8 @@ class ExtractionGrades(BaseModel):
     prompt_version: str
 
 
+#: Desired direction of each ``ExtractionGrades`` metric, ``"↑"`` when higher is better
+#: and ``"↓"`` when lower is better. ``render_grades`` marks each metric with its arrow.
 EXTRACTION_GRADE_DIRECTIONS: dict[str, str] = {
     "sign_faithfulness": "↑",
     "value_faithfulness": "↑",
@@ -45,14 +52,19 @@ def grade_extraction(
     request: TabularExplanationRequest,
     schema: DatasetSchema,
     narrative_text: str,
-    k: int = 10,
+    k: int = _DEFAULT_TOP_K,
 ) -> ExtractionGrades:
-    """Compute verbalization-fidelity metrics for ``extraction``."""
+    """Compute verbalization-fidelity metrics for ``extraction``.
+
+    ``k`` is forwarded to :func:`coverage`. Pass the ``top_k_features`` the
+    narrative was generated with. The default is ``ExplanationConfig``'s
+    default ``top_k_features``.
+    """
     return ExtractionGrades(
         sign_faithfulness=sign_faithfulness(extraction, request),
         value_faithfulness=value_faithfulness(extraction, request),
         rank_correlation=rank_correlation(extraction, request),
-        coverage=coverage(extraction, schema, k=k),
+        coverage=coverage(extraction, request, k=k),
         hallucination_count=hallucination_count(extraction),
         prompt_version=extraction.prompt_version,
     )
@@ -79,6 +91,9 @@ class CounterfactualGrades(BaseModel):
     prompt_version: str
 
 
+#: Desired direction of each ``CounterfactualGrades`` metric, ``"↑"`` when higher is
+#: better and ``"↓"`` when lower is better. ``render_grades`` marks each metric with its
+#: arrow.
 COUNTERFACTUAL_GRADE_DIRECTIONS: dict[str, str] = {
     "change_fidelity": "↑",
     "coverage": "↑",
@@ -93,9 +108,10 @@ def grade_counterfactual(
 ) -> CounterfactualGrades:
     """Compute counterfactual-fidelity metrics for ``extraction``.
 
-    Pure composition over :func:`change_fidelity`, :func:`cf_coverage`,
-    :func:`invented_features`; no LLM call (extraction already happened
-    upstream via :func:`extract_counterfactual_claims`).
+    Pure composition over :func:`~xains.metrics.change_fidelity`,
+    :func:`~xains.metrics.cf_coverage` and :func:`~xains.metrics.invented_features`,
+    with no LLM call. The extraction already happened upstream via
+    :func:`~xains.guardrails.extract_counterfactual_claims`.
     """
     return CounterfactualGrades(
         change_fidelity=change_fidelity(extraction, request, schema),
@@ -111,8 +127,8 @@ def grade_counterfactual(
 
 
 class HybridGrades(BaseModel):
-    """Container that holds an :class:`ExtractionGrades` and a
-    :class:`CounterfactualGrades` side by side (ADR 0041).
+    """Container that holds an :class:`~xains.ExtractionGrades` and a
+    :class:`~xains.CounterfactualGrades` side by side (ADR 0041).
 
     ``HybridGrades`` composes — it does not inherit. The abstract-grades-base
     question ADR 0032 deferred to the hybrid third case is resolved here:
@@ -138,9 +154,9 @@ def grade_hybrid(
     request: TabularExplanationRequest,
     schema: DatasetSchema,
     narrative_text: str,
-    k: int = 10,
+    k: int = _DEFAULT_TOP_K,
 ) -> HybridGrades:
-    """Compose :func:`grade_extraction` and :func:`grade_counterfactual`.
+    """Compose :func:`~xains.grade_extraction` and :func:`~xains.grade_counterfactual`.
 
     Grades whichever half is present and leaves the missing half ``None``
     (mirroring the Explainer's partial-extraction dispatch in ADR 0040).

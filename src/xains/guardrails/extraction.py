@@ -198,6 +198,7 @@ def extract_narrative_claims(
       the caller still sees ``response`` so token spend can be accounted for.
 
     Failure paths:
+
     * Malformed JSON.
     * JSON shape that does not match the wire schema.
     * A ``features`` key that is not in the schema's resolution vocabulary.
