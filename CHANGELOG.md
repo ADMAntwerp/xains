@@ -9,10 +9,19 @@ While `0.y.z`, minor versions may contain breaking changes.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
+### Changed (BREAKING)
+- `coverage(extraction, schema, k)` is now `coverage(extraction, request, k)`,
+  and `grade_extraction` and `grade_hybrid` default `k` to 5 (the default
+  `ExplanationConfig.top_k_features`) instead of 10. Coverage values are not
+  comparable with values from earlier versions. See the `coverage` entry under
+  Fixed. ADR 0045.
+
 ### Added
-- A documentation site, built with Sphinx and Furo for Read the Docs:
-  installation, a quickstart that runs offline without an API key, concepts,
-  user guides on building requests, modes, grading, narrativity and
+- A documentation site at <https://xains.readthedocs.io>, built with Sphinx and
+  Furo: installation, a quickstart that runs offline without an API key,
+  concepts, user guides on building requests, modes, grading, narrativity and
   providers, the API reference, the tutorial notebooks, the design document
   and the ADRs. `CITATION.cff` holds the citation metadata, and
   `notebooks/data/README.md` gives the source, license (CC BY 4.0) and

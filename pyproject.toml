@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "xains"
-version = "0.2.0"
+version = "0.3.0"
 description = "Explainable AI (XAI) narratives: turn technical XAI outputs into clear natural-language explanations."
 readme = "README.md"
 license = { text = "MIT" }
@@ -101,7 +101,7 @@ Documentation = "https://xains.readthedocs.io"
 packages = ["src/xains"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/xains", "README.md", "LICENSE", "CHANGELOG.md"]
+include = ["src/xains", "/README.md", "/LICENSE", "/CHANGELOG.md"]
 
 # ---------- Ruff ----------
 [tool.ruff]
