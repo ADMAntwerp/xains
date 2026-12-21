@@ -57,8 +57,8 @@ def grade_extraction(
     """Compute verbalization-fidelity metrics for ``extraction``.
 
     ``k`` is forwarded to :func:`coverage`. Pass the ``top_k_features`` the
-    narrative was generated with. The default is ``ExplanationConfig``'s
-    default ``top_k_features``.
+    narrative was generated with. The default is 5, the default
+    ``ExplanationConfig.top_k_features``.
     """
     return ExtractionGrades(
         sign_faithfulness=sign_faithfulness(extraction, request),
@@ -161,6 +161,10 @@ def grade_hybrid(
     Grades whichever half is present and leaves the missing half ``None``
     (mirroring the Explainer's partial-extraction dispatch in ADR 0040).
     Both inputs ``None`` returns an empty :class:`HybridGrades` — no raise.
+
+    ``k`` is forwarded to :func:`~xains.grade_extraction`. Pass the
+    ``top_k_features`` the narrative was generated with. The default is 5,
+    the default ``ExplanationConfig.top_k_features``.
 
     ADR 0041 resolves the abstract-grades-base question ADR 0032 deferred
     by composing rather than inheriting.

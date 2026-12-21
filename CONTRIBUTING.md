@@ -4,7 +4,7 @@ Contributions are welcome: bug reports, feature requests, documentation, and cod
 
 ## Ways to contribute
 
-- **Report a bug or request a feature:** open an issue at https://github.com/ADMAntwerp/xains/issues. For bugs, a minimal reproducible example helps a lot.
+- **Report a bug or request a feature:** open an issue at <https://github.com/ADMAntwerp/xains/issues>. For bugs, a minimal reproducible example helps a lot.
 - **Ask a question or seek support:** open an issue with the question label.
 - **Contribute code or docs:** fork the repository, make your change on a branch, and open a pull request (see below).
 

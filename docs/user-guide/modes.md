@@ -5,11 +5,21 @@
 generator decides what the narrative says. `Explainer` does not check that the two match, so
 use the prompt template or the templated generator that belongs to the mode.
 
-| Mode | The request needs | Prompt template | Templated generator | Grader |
-| --- | --- | --- | --- | --- |
-| `"feature_importance"` | at least one contribution | {class}`~xains.prompts.FeatureImportanceTabularPromptTemplate` | {class}`~xains.TemplatedNarrativeGenerator` | {func}`~xains.grade_extraction` |
-| `"counterfactual"` | a counterfactual (contributions are optional) | {class}`~xains.prompts.CounterfactualTabularPromptTemplate` | {class}`~xains.TemplatedCounterfactualGenerator` | {func}`~xains.grade_counterfactual` |
-| `"feature_importance_counterfactual"` | at least one contribution and a counterfactual | {class}`~xains.prompts.HybridTabularPromptTemplate` | {class}`~xains.TemplatedHybridGenerator` | {func}`~xains.grade_hybrid` |
+- `"feature_importance"`
+  - The request needs at least one contribution.
+  - Prompt template: {class}`~xains.prompts.FeatureImportanceTabularPromptTemplate`
+  - Templated generator: {class}`~xains.TemplatedNarrativeGenerator`
+  - Grader: {func}`~xains.grade_extraction`
+- `"counterfactual"`
+  - The request needs a counterfactual. Contributions are optional.
+  - Prompt template: {class}`~xains.prompts.CounterfactualTabularPromptTemplate`
+  - Templated generator: {class}`~xains.TemplatedCounterfactualGenerator`
+  - Grader: {func}`~xains.grade_counterfactual`
+- `"feature_importance_counterfactual"`
+  - The request needs at least one contribution and a counterfactual.
+  - Prompt template: {class}`~xains.prompts.HybridTabularPromptTemplate`
+  - Templated generator: {class}`~xains.TemplatedHybridGenerator`
+  - Grader: {func}`~xains.grade_hybrid`
 
 {meth}`Explainer.explain() <xains.Explainer.explain>` raises `ValueError` when the request
 lacks what its mode needs. A prompt template goes into an

@@ -136,7 +136,7 @@ producing wrong scores.
 - Das, D., Scheffler, T., Bourgonje, P., & Stede, M. (2018). *Constructing a Lexicon of
   English Discourse Connectives.* In Proceedings of the 19th Annual
   SIGdial Meeting on Discourse and Dialogue.
-  https://aclanthology.org/W18-5042/
+  <https://aclanthology.org/W18-5042/>
 - ADR 0001: Scope boundary — post-hoc verbalizer only (dependency
   discipline).
 - ADR 0005: ``LLMResponse.tokens_used`` schema.

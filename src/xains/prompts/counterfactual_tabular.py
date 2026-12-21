@@ -54,7 +54,7 @@ class CounterfactualTabularPromptTemplate(PromptTemplate):
 
     Verbalizes ``request.counterfactual`` as a single flip block: a lead
     line ("To change the prediction from <factual> to <cf>:") followed by
-    one indented ``  - name: before -> after [unit]`` line per changed
+    one indented ``- name: before -> after [unit]`` line per changed
     feature.
 
     Pass ``system_template=`` / ``user_template=`` to customize the prompt

@@ -58,34 +58,34 @@ _BUILTIN_NAMES = frozenset(
 class HybridTabularPromptTemplate(PromptTemplate):
     """Render a tabular hybrid feature-importance + counterfactual explanation prompt.
 
-    Composes two body blocks via `xains.prompts._blocks`:
+    Composes two body blocks via ``xains.prompts._blocks``:
 
-    - `{contributions}` - the feature-importance top-k contribution list
-      (same shape as `FeatureImportanceTabularPromptTemplate`).
-    - `{counterfactual}` - the flip lead plus change lines
-      (same shape as `CounterfactualTabularPromptTemplate`).
+    - ``{contributions}``: the feature-importance top-k contribution list
+      (same shape as ``FeatureImportanceTabularPromptTemplate``).
+    - ``{counterfactual}``: the flip lead plus change lines
+      (same shape as ``CounterfactualTabularPromptTemplate``).
 
-    `{prediction}` is the FACTUAL class label
-    (`schema.target.classes[request.prediction.predicted_class]`), matching
-    the FI template - not the counterfactual's target label.
+    ``{prediction}`` is the FACTUAL class label
+    (``schema.target.classes[request.prediction.predicted_class]``), matching
+    the FI template, not the counterfactual's target label.
 
-    Pass `system_template=` / `user_template=` to customize the prompt
-    structure; both default to `DEFAULT_SYSTEM_TEMPLATE` /
-    `DEFAULT_USER_TEMPLATE` and reproduce the canonical layout byte-for-byte.
+    Pass ``system_template=`` / ``user_template=`` to customize the prompt
+    structure. Both default to ``DEFAULT_SYSTEM_TEMPLATE`` /
+    ``DEFAULT_USER_TEMPLATE`` and reproduce the canonical layout byte-for-byte.
 
-    Built-in placeholders: `{target_name}`, `{audience}`, `{tone}`,
-    `{max_length_words}`, `{narrative_rules}` come from the schema and
-    ExplanationConfig; `{prediction}` is the factual class label;
-    `{contributions}` is the FI block; `{counterfactual}` is the CF block.
+    Built-in placeholders: ``{target_name}``, ``{audience}``, ``{tone}``,
+    ``{max_length_words}``, ``{narrative_rules}`` come from the schema and
+    ExplanationConfig. ``{prediction}`` is the factual class label,
+    ``{contributions}`` is the FI block and ``{counterfactual}`` is the CF block.
 
-    `include_method=True` appends `" (method: <cf.method>)"` to the CF
-    block's flip line when the counterfactual carries a non-`None`
-    `method` field. Default is `False` to keep narratives method-agnostic.
+    ``include_method=True`` appends ``" (method: <cf.method>)"`` to the CF
+    block's flip line when the counterfactual carries a non-``None``
+    ``method`` field. Default is ``False`` to keep narratives method-agnostic.
 
-    Pass `extra_placeholders={"name": "value", ...}` to declare additional
-    substitutions; extras may not overlap built-in names. An
-    identifier-shaped `{token}` in a template that is neither a built-in
-    nor in `extra_placeholders` raises `ValueError` at render time.
+    Pass ``extra_placeholders={"name": "value", ...}`` to declare additional
+    substitutions. Extras may not overlap built-in names. An
+    identifier-shaped ``{token}`` in a template that is neither a built-in
+    nor in ``extra_placeholders`` raises ``ValueError`` at render time.
     """
 
     def __init__(

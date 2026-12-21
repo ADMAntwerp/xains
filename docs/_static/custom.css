@@ -1,0 +1,17 @@
+/* Wide notebook outputs, such as pandas DataFrames, scroll inside their cell instead of
+   widening the page. */
+.cell_output .output.text_html {
+  overflow-x: auto;
+}
+
+/* Long lines of printed output, such as a generated narrative, wrap as they do in Jupyter. */
+.cell_output .output.stream pre,
+.cell_output .output.text_plain pre {
+  white-space: pre-wrap;
+}
+
+/* A tall diagram keeps its aspect ratio but fits on one screen. The full-screen view of
+   sphinxcontrib-mermaid sits outside the article, so it is not capped. */
+article pre.mermaid > svg {
+  max-height: 760px;
+}

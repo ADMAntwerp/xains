@@ -33,8 +33,8 @@ input fails when it is built, before any LLM call.
 ## Pipeline
 
 ```{mermaid}
-flowchart LR
-    subgraph upstream["Computed upstream, not by xains"]
+flowchart TB
+    subgraph upstream["Computed upstream"]
         ATT["Attributions<br/>SHAP, LIME, ..."]
         CF["Counterfactual<br/>DiCE, ..."]
     end
@@ -68,11 +68,12 @@ To grade a narrative that `xains` did not write, pass its text to
 `ExplanationConfig.mode` selects what the narrative verbalizes, which claims the judge
 extracts and which grader applies. {doc}`../user-guide/modes` lists what each mode needs.
 
-| Mode | The narrative verbalizes | Extracted claims | Grader |
-| --- | --- | --- | --- |
-| `"feature_importance"` | the top attributions | {class}`~xains.NarrativeExtraction` | {func}`~xains.grade_extraction` |
-| `"counterfactual"` | the counterfactual's changes | {class}`~xains.CounterfactualExtraction` | {func}`~xains.grade_counterfactual` |
-| `"feature_importance_counterfactual"` | both, in two parts | both | {func}`~xains.grade_hybrid` |
+- `"feature_importance"`: the narrative verbalizes the top attributions. The judge extracts a
+  {class}`~xains.NarrativeExtraction`, and {func}`~xains.grade_extraction` grades it.
+- `"counterfactual"`: the narrative verbalizes the counterfactual's changes. The judge extracts a
+  {class}`~xains.CounterfactualExtraction`, and {func}`~xains.grade_counterfactual` grades it.
+- `"feature_importance_counterfactual"`: the narrative verbalizes both, in two parts. The judge
+  extracts both kinds of claims, and {func}`~xains.grade_hybrid` grades both.
 
 ## Two grading axes
 
