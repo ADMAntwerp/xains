@@ -103,8 +103,6 @@ linkcheck_timeout = 15
 linkcheck_retries = 2
 linkcheck_anchors_ignore_for_url = [r"https://github\.com/.*"]
 linkcheck_ignore = [
-    # The Read the Docs project does not exist yet. Remove this entry once it is published.
-    r"https://xains\.readthedocs\.io.*",
     # ACM DOIs redirect to dl.acm.org, which answers 403 to automated clients.
     r"https://doi\.org/10\.1145/.*",
 ]
