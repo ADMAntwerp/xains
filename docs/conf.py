@@ -29,7 +29,8 @@ extensions = [
     "sphinxcontrib.bibtex",
 ]
 templates_path = ["_templates"]
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
+# architecture.md holds an older diagram that the site does not use, so it is not built.
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "architecture.md"]
 nitpicky = True
 
 # -- MyST / MyST-NB ----------------------------------------------------------
