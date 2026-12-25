@@ -49,7 +49,8 @@ class FeatureClaim(BaseModel):
 class NarrativeExtraction(BaseModel):
     """Full extraction record for one explanation narrative.
 
-    ``features`` is keyed by schema feature name (the LLM's resolution).
+    ``features`` is keyed by schema feature name (the LLM's resolution), or by
+    segment name for an image (ADR 0047).
     ``hallucinations`` lists feature mentions the LLM could not resolve.
     Ranks are 1-indexed narrative-order positions, dense over the union of
     both channels.

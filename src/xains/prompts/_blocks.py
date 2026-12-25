@@ -6,7 +6,8 @@ Pure helpers, extracted from the inline block logic of
 
 - :func:`select_top_contributions`: contribution ordering (abs(importance)
   desc, tie-widening at the k-th boundary). The ``coverage`` metric reuses
-  it, so it counts exactly the features the prompt shows (ADR 0045).
+  it, so it counts exactly the features the prompt shows (ADR 0045). The
+  image template reuses it for segments (ADR 0046).
 - :func:`build_contribution_block`: the selected contributions, one
   formatted line each.
 - :func:`build_counterfactual_block`: flip lead + change lines for a
@@ -16,16 +17,19 @@ Byte-for-byte identical output to the original inline logic. See ADR 0038.
 """
 
 from collections.abc import Sequence
+from typing import TypeVar
 
 from xains.counterfactuals import CounterfactualScenario
 from xains.schema import DatasetSchema
-from xains.types import TabularContribution
+from xains.types import RegionContribution, TabularContribution
+
+_ContributionT = TypeVar("_ContributionT", bound=TabularContribution | RegionContribution)
 
 
 def select_top_contributions(
-    contributions: Sequence[TabularContribution],
+    contributions: Sequence[_ContributionT],
     top_k: int,
-) -> list[TabularContribution]:
+) -> list[_ContributionT]:
     """Return the top-k contributions by ``abs(importance)``, largest first.
 
     Ties at the k-th boundary widen the cut to include all tied contributions.

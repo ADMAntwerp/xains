@@ -7,8 +7,10 @@ use the prompt template or the templated generator that belongs to the mode.
 
 - `"feature_importance"`
   - The request needs at least one contribution.
-  - Prompt template: {class}`~xains.prompts.FeatureImportanceTabularPromptTemplate`
-  - Templated generator: {class}`~xains.TemplatedNarrativeGenerator`
+  - Prompt template: {class}`~xains.prompts.FeatureImportanceTabularPromptTemplate`, or
+    {class}`~xains.prompts.SegmentAttributionImagePromptTemplate` for an image, which has only
+    this mode
+  - Templated generator: {class}`~xains.TemplatedNarrativeGenerator`, for tabular requests only
   - Grader: {func}`~xains.grade_extraction`
 - `"counterfactual"`
   - The request needs a counterfactual. Contributions are optional.
@@ -32,7 +34,8 @@ can score.
 The prompt gives the predicted class label and the `top_k_features` contributions with the
 largest `abs(importance)`, one line each, such as
 `- debt_to_income = 0.41: importance=+0.37`. Contributions tied with the k-th one are
-included as well.
+included as well. For an image the lines name segments, which have no value:
+`- ball: importance=+0.37`.
 
 {class}`~xains.TemplatedNarrativeGenerator` writes one sentence for the prediction and one per
 top contribution, for example "The model predicts Defaulted. The most important feature is
@@ -86,14 +89,14 @@ print(
 
 ## Editing the prompts
 
-The three tabular templates take the keyword arguments `system_template`, `user_template`
-and `extra_placeholders`. The defaults are the constants `DEFAULT_SYSTEM_TEMPLATE` and
-`DEFAULT_USER_TEMPLATE` in each template's module, for example
+The three tabular templates and the image template take the keyword arguments
+`system_template`, `user_template` and `extra_placeholders`. The defaults are the constants
+`DEFAULT_SYSTEM_TEMPLATE` and `DEFAULT_USER_TEMPLATE` in each template's module, for example
 `xains.prompts.feature_importance_tabular`. Placeholders are filled in one pass:
 
 - every template: `{target_name}`, `{audience}`, `{tone}`, `{max_length_words}`,
   `{narrative_rules}` and `{prediction}`, the predicted class label,
-- the feature-importance and hybrid templates: `{contributions}`,
+- the feature-importance, hybrid and image templates: `{contributions}`,
 - the counterfactual and hybrid templates: `{counterfactual}`.
 
 `extra_placeholders` adds names of your own and may not reuse a built-in one. An unknown

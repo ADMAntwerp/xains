@@ -8,9 +8,9 @@ pydantic parses the right concrete model.
 See docs/decisions/0003-data-model.md for the rationale.
 """
 
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from xains.schema import Modality
 
@@ -66,9 +66,8 @@ class TabularContribution(_BaseContribution):
 class TokenContribution(_BaseContribution):
     """Attribution for one token of a text (experimental).
 
-    The text, image and graph types are experimental. :class:`~xains.Explainer`
-    does not support them yet and raises ``NotImplementedError`` for a schema
-    that is not tabular. Only tabular data is supported end to end.
+    The text and graph types are experimental. :class:`~xains.Explainer` does not
+    support them yet and raises ``NotImplementedError`` for their schemas.
     """
 
     type: Literal["token"] = "token"
@@ -77,12 +76,7 @@ class TokenContribution(_BaseContribution):
 
 
 class RegionContribution(_BaseContribution):
-    """Attribution for one region of an image (experimental).
-
-    The text, image and graph types are experimental. :class:`~xains.Explainer`
-    does not support them yet and raises ``NotImplementedError`` for a schema
-    that is not tabular. Only tabular data is supported end to end.
-    """
+    """Pre-computed attribution for one region of an image, such as a named segment."""
 
     type: Literal["region"] = "region"
     region_id: int = Field(ge=0)
@@ -91,13 +85,24 @@ class RegionContribution(_BaseContribution):
     # A caption or semantic label for the region (text-LLM-friendly).
     description: str | None = None
 
+    @property
+    def name(self) -> str:
+        """The ``description``, by which prompts and claims refer to the region.
+
+        Raises ``ValueError`` for a region without one.
+        """
+        if not self.description:
+            raise ValueError(
+                f"Contribution region_id={self.region_id} has no description to name it by."
+            )
+        return self.description
+
 
 class NodeContribution(_BaseContribution):
     """Attribution for one node of a graph (experimental).
 
-    The text, image and graph types are experimental. :class:`~xains.Explainer`
-    does not support them yet and raises ``NotImplementedError`` for a schema
-    that is not tabular. Only tabular data is supported end to end.
+    The text and graph types are experimental. :class:`~xains.Explainer` does not
+    support them yet and raises ``NotImplementedError`` for their schemas.
     """
 
     type: Literal["node"] = "node"
@@ -109,9 +114,8 @@ class NodeContribution(_BaseContribution):
 class EdgeContribution(_BaseContribution):
     """Attribution for one edge of a graph (experimental).
 
-    The text, image and graph types are experimental. :class:`~xains.Explainer`
-    does not support them yet and raises ``NotImplementedError`` for a schema
-    that is not tabular. Only tabular data is supported end to end.
+    The text and graph types are experimental. :class:`~xains.Explainer` does not
+    support them yet and raises ``NotImplementedError`` for their schemas.
     """
 
     type: Literal["edge"] = "edge"
@@ -175,9 +179,8 @@ class TabularCounterfactual(_BaseCounterfactual):
 class TextCounterfactual(_BaseCounterfactual):
     """Pre-computed counterfactual text (experimental).
 
-    The text, image and graph types are experimental. :class:`~xains.Explainer`
-    does not support them yet and raises ``NotImplementedError`` for a schema
-    that is not tabular. Only tabular data is supported end to end.
+    The text and graph types are experimental. :class:`~xains.Explainer` does not
+    support them yet and raises ``NotImplementedError`` for their schemas.
     """
 
     type: Literal["text"] = "text"
@@ -187,9 +190,8 @@ class TextCounterfactual(_BaseCounterfactual):
 class ImageCounterfactual(_BaseCounterfactual):
     """Pre-computed counterfactual image, given by its file path (experimental).
 
-    The text, image and graph types are experimental. :class:`~xains.Explainer`
-    does not support them yet and raises ``NotImplementedError`` for a schema
-    that is not tabular. Only tabular data is supported end to end.
+    :class:`~xains.Explainer` supports images only in ``"feature_importance"`` mode,
+    which does not use it.
     """
 
     type: Literal["image"] = "image"
@@ -201,9 +203,8 @@ class ImageCounterfactual(_BaseCounterfactual):
 class GraphCounterfactual(_BaseCounterfactual):
     """Pre-computed counterfactual graph, given as changes to the factual graph (experimental).
 
-    The text, image and graph types are experimental. :class:`~xains.Explainer`
-    does not support them yet and raises ``NotImplementedError`` for a schema
-    that is not tabular. Only tabular data is supported end to end.
+    The text and graph types are experimental. :class:`~xains.Explainer` does not
+    support them yet and raises ``NotImplementedError`` for their schemas.
     """
 
     type: Literal["graph"] = "graph"
@@ -272,9 +273,8 @@ class TabularExplanationRequest(_BaseExplanationRequest):
 class TextExplanationRequest(_BaseExplanationRequest):
     """Explanation request for one text instance (experimental).
 
-    The text, image and graph types are experimental. :class:`~xains.Explainer`
-    does not support them yet and raises ``NotImplementedError`` for a schema
-    that is not tabular. Only tabular data is supported end to end.
+    The text and graph types are experimental. :class:`~xains.Explainer` does not
+    support them yet and raises ``NotImplementedError`` for their schemas.
     """
 
     modality: Literal[Modality.TEXT] = Modality.TEXT
@@ -283,11 +283,13 @@ class TextExplanationRequest(_BaseExplanationRequest):
 
 
 class ImageExplanationRequest(_BaseExplanationRequest):
-    """Explanation request for one image (experimental).
+    """Explanation request for one image.
 
-    The text, image and graph types are experimental. :class:`~xains.Explainer`
-    does not support them yet and raises ``NotImplementedError`` for a schema
-    that is not tabular. Only tabular data is supported end to end.
+    ``contributions`` holds the pre-computed attributions of the image's regions.
+    Two regions cannot share a ``description``, because prompts, claims and grades
+    refer to a region by it. :func:`~xains.integrations.from_saliency_map` builds a
+    request from a saliency map and named segments. :class:`~xains.Explainer`
+    supports images only in ``"feature_importance"`` mode.
     """
 
     modality: Literal[Modality.IMAGE] = Modality.IMAGE
@@ -295,13 +297,23 @@ class ImageExplanationRequest(_BaseExplanationRequest):
     saliency_overlay_path: str | None = None
     contributions: list[RegionContribution] = Field(min_length=1)
 
+    @model_validator(mode="after")
+    def _descriptions_are_unique(self) -> Self:
+        given = [c.description for c in self.contributions if c.description]
+        shared = sorted({description for description in given if given.count(description) > 1})
+        if shared:
+            raise ValueError(
+                f"ImageExplanationRequest: several regions share a description: {shared}. "
+                f"Prompts, claims and grades refer to a region by it, so each needs its own."
+            )
+        return self
+
 
 class GraphExplanationRequest(_BaseExplanationRequest):
     """Explanation request for a prediction on one graph node (experimental).
 
-    The text, image and graph types are experimental. :class:`~xains.Explainer`
-    does not support them yet and raises ``NotImplementedError`` for a schema
-    that is not tabular. Only tabular data is supported end to end.
+    The text and graph types are experimental. :class:`~xains.Explainer` does not
+    support them yet and raises ``NotImplementedError`` for their schemas.
     """
 
     modality: Literal[Modality.GRAPH] = Modality.GRAPH
@@ -311,8 +323,8 @@ class GraphExplanationRequest(_BaseExplanationRequest):
     contributions: list[NodeContribution | EdgeContribution] = Field(min_length=1)
 
 
-#: Any explanation request type, told apart by its ``modality`` field. Only
-#: ``TabularExplanationRequest`` is supported end to end.
+#: Any explanation request type, told apart by its ``modality`` field.
+#: ``Explainer`` supports the tabular and the image one.
 ExplanationRequest = Annotated[
     TabularExplanationRequest
     | TextExplanationRequest

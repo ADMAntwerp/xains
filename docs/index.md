@@ -36,7 +36,8 @@ whether the explanation reflects the model, which is a property of the upstream 
 
 `xains` is not an explainer. It never trains or runs the model being explained, never computes
 attributions and never searches for counterfactuals. It consumes the outputs of SHAP, LIME,
-DiCE and similar tools as plain data. Only tabular data is supported.
+DiCE and similar tools as plain data. Tabular data is supported end to end, and so are
+feature-importance explanations for images, given as a saliency map and named segments.
 
 ::::{grid} 1 2 2 3
 :gutter: 2

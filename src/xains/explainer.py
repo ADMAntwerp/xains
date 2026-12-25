@@ -31,6 +31,7 @@ from xains.types import (
     ExplanationMode,
     ExplanationRequest,
     ExplanationResult,
+    ImageExplanationRequest,
     TabularExplanationRequest,
 )
 
@@ -65,7 +66,7 @@ class Explainer:
     Construction fails fast, before any LLM call, on setups that cannot work.
 
     Args:
-        schema: The dataset schema. Its modality must be tabular.
+        schema: The dataset schema. Its modality must be tabular or image.
         generator: Writes the narrative, for example an
             ``LLMNarrativeGenerator`` or a ``TemplatedNarrativeGenerator``.
         config: Deployment-wide settings. Defaults to
@@ -77,8 +78,9 @@ class Explainer:
             are both on.
 
     Raises:
-        NotImplementedError: If the schema's modality is not tabular. The text,
-            image and graph types are experimental.
+        NotImplementedError: If the schema's modality is text or graph, whose
+            types are experimental, or if it is image and ``config.mode`` is not
+            ``"feature_importance"``.
         ValueError: If ``config.run_guardrails`` and ``config.extract_narrative``
             are both on and ``judge_llm`` is ``None``.
     """
@@ -90,15 +92,20 @@ class Explainer:
         config: ExplanationConfig | None = None,
         judge_llm: LLMProvider | None = None,
     ) -> None:
-        if schema.modality != Modality.TABULAR:
+        if schema.modality not in (Modality.TABULAR, Modality.IMAGE):
             raise NotImplementedError(
-                "Explainer supports only the 'tabular' modality end to end (got schema "
-                f"modality {schema.modality.value!r}). The text, image and graph types "
-                "are experimental placeholders."
+                "Explainer supports only the 'tabular' and 'image' modalities (got schema "
+                f"modality {schema.modality.value!r}). The text and graph types are "
+                "experimental placeholders."
             )
         self.schema = schema
         self.generator = generator
         self.config = config if config is not None else ExplanationConfig(mode="feature_importance")
+        if schema.modality == Modality.IMAGE and self.config.mode != "feature_importance":
+            raise NotImplementedError(
+                "Explainer supports images only in 'feature_importance' mode "
+                f"(got mode {self.config.mode!r})."
+            )
         # No fallback to a generator-held LLM.
         if self.config.run_guardrails and self.config.extract_narrative and judge_llm is None:
             raise ValueError(_MISSING_JUDGE_MESSAGE)
@@ -118,9 +125,8 @@ class Explainer:
         generator, its prompt template and the LLM providers propagate unchanged.
 
         Args:
-            request (TabularExplanationRequest): The instance to explain. Its
-                modality must match the schema's, so only a
-                ``TabularExplanationRequest`` is accepted.
+            request (TabularExplanationRequest | ImageExplanationRequest): The
+                instance to explain. Its modality must match the schema's.
 
         Returns:
             The narrative ``text`` and its audit metadata, which records the
@@ -186,7 +192,7 @@ class Explainer:
         if (
             self.config.run_guardrails
             and self.config.extract_narrative
-            and isinstance(request, TabularExplanationRequest)
+            and isinstance(request, TabularExplanationRequest | ImageExplanationRequest)
         ):
             if self.judge_llm is None:
                 raise ValueError(_MISSING_JUDGE_MESSAGE)
@@ -197,7 +203,8 @@ class Explainer:
             #   over the same generated text; token counts merged
             #   element-wise, each extraction's advisory failure appended
             #   independently.
-            if mode == "counterfactual":
+            # An image has only the "feature_importance" mode (ADR 0046).
+            if mode == "counterfactual" and isinstance(request, TabularExplanationRequest):
                 cf_extraction, judge_response, failure = extract_counterfactual_claims(
                     gen.text, request, self.schema, self.judge_llm
                 )
@@ -208,7 +215,9 @@ class Explainer:
                     if guardrails is None:
                         guardrails = []
                     guardrails.append(failure)
-            elif mode == "feature_importance_counterfactual":
+            elif mode == "feature_importance_counterfactual" and isinstance(
+                request, TabularExplanationRequest
+            ):
                 fi_extraction, fi_judge_response, fi_failure = extract_narrative_claims(
                     gen.text, request, self.schema, self.judge_llm
                 )
