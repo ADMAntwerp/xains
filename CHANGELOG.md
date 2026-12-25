@@ -24,6 +24,10 @@ While `0.y.z`, minor versions may contain breaking changes.
   `description`, or raises when there is none. `ImageExplanationRequest` no
   longer accepts two regions with the same `description`, because claims are
   keyed by it. ADR 0047.
+- `xains.render_narrative` shows a narrative with or without its image and
+  saliency map. Jupyter displays the `NarrativeView` it returns, and other code
+  can take the parts: `text`, `image`, `saliency` and `html`. The new `image`
+  extra installs Pillow, which colours the map. ADR 0048.
 
 ## [0.3.0] - 2026-12-21
 

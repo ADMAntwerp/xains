@@ -53,6 +53,7 @@ dev = [
     "shap>=0.46,<1",
     "scikit-learn>=1.5,<2",
     "pandas>=2.2,<3",
+    "pillow>=11,<14",
 ]
 anthropic = [
     "anthropic>=0.96,<1.0",
@@ -70,6 +71,9 @@ perplexity-hf = [
 ]
 perplexity-api = [
     "openai>=1.30,<2",
+]
+image = [
+    "pillow>=11,<14",
 ]
 openai = [
     "openai>=1.30,<2",
@@ -177,6 +181,10 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = ["openai", "openai.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["PIL", "PIL.*"]
 ignore_missing_imports = true
 # ---------- Pytest ----------
 [tool.pytest.ini_options]

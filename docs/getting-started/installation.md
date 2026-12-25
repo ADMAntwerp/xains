@@ -36,9 +36,10 @@ A class or function whose extra is missing can still be imported. Using it raise
 | `perplexity-hf` | `transformers>=4.40,<5`, `torch>=2.0,<3` | {class}`~xains.HuggingFacePerplexityProvider` |
 | `perplexity-api` | `openai>=1.30,<2` | {class}`~xains.OpenAICompatibleEchoProvider` |
 | `textstat` | `textstat>=0.7,<1` | {func}`~xains.readability` |
+| `image` | `pillow>=11,<14` | The saliency map in {func}`~xains.render_narrative` |
 | `dotenv` | `python-dotenv>=1.0` | `load_dotenv()` for keeping API keys in a `.env` file. `xains` never reads `.env` itself. |
 | `notebook` | `xains[anthropic,openai,narrativity,dotenv]`, `jupyter>=1.1,<2`, `shap>=0.46,<1`, `scikit-learn>=1.5,<2`, `pandas>=2.2,<3`, `dice-ml>=0.12,<1` | Everything the three {doc}`tutorial notebooks <../tutorials/index>` use |
-| `dev` | `pytest>=8.0`, `pytest-cov>=4.1`, `mypy==2.4.1`, `ruff==0.17.7`, `pre-commit>=3.6`, `anthropic>=0.96,<1.0`, `vcrpy>=8.1,<9`, `pytest-recording>=0.13,<0.14`, `textstat>=0.7,<1`, `nltk>=3.9,<4`, `scipy>=1.13,<2`, `transformers>=4.40,<5`, `torch>=2.0,<3`, `openai>=1.30,<2`, `jupyter>=1.1,<2`, `shap>=0.46,<1`, `scikit-learn>=1.5,<2`, `pandas>=2.2,<3` | Running the tests, linters and type checks |
+| `dev` | `pytest>=8.0`, `pytest-cov>=4.1`, `mypy==2.4.1`, `ruff==0.17.7`, `pre-commit>=3.6`, `anthropic>=0.96,<1.0`, `vcrpy>=8.1,<9`, `pytest-recording>=0.13,<0.14`, `textstat>=0.7,<1`, `nltk>=3.9,<4`, `scipy>=1.13,<2`, `transformers>=4.40,<5`, `torch>=2.0,<3`, `openai>=1.30,<2`, `jupyter>=1.1,<2`, `shap>=0.46,<1`, `scikit-learn>=1.5,<2`, `pandas>=2.2,<3`, `pillow>=11,<14` | Running the tests, linters and type checks |
 
 The `dev` extra installs `torch` and `transformers`, so it is large.
 

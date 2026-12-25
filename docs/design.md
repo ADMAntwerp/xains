@@ -23,6 +23,8 @@ a human audience. Also evaluate the quality of that verbalization.
   yet: requests accept `contrast_class`, but nothing uses it.
 - Evaluation: verbalization fidelity (LLM-as-judge), readability, narrativity
   metrics (incl. perplexity via pluggable providers).
+- A view of a narrative with its image and saliency map, for notebooks and as
+  parts for other code (ADR 0048).
 
 **Out (permanently, by design).**
 - Model training, inference.

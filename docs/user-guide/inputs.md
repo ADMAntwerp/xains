@@ -225,3 +225,23 @@ The narrative is graded like a tabular one, see {doc}`grading`.
   Leave out the labels that do not occur in it, because a mask without pixels raises an error.
 - Keep the signs of the map, so that segments that count against the prediction get a negative
   mean. The paper takes the absolute value of each mean, which ranks the segments the same way.
+
+### Show the narrative
+
+{func}`~xains.render_narrative` returns a view that Jupyter shows when it is the last line of a
+cell. The narrative is always there, the image and the saliency map only when you pass them.
+Here `photo` is the image as a Pillow image. Colouring the map needs the `image` extra.
+
+```python
+xains.render_narrative(result.text)
+xains.render_narrative(result.text, image=photo, saliency=saliency)
+```
+
+For a page or a figure of your own, take the parts of the view:
+
+```python
+view = xains.render_narrative(result.text, image=photo, saliency=saliency)
+view.text  # the narrative
+view.saliency.save("map.png")  # the coloured map, a Pillow image like view.image
+view.html  # the whole view as HTML, with the pictures inside
+```

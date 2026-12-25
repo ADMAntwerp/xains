@@ -43,6 +43,7 @@ The core depends only on `pydantic`. Optional features come as extras:
 | `perplexity-hf` | `torch`, `transformers` | `HuggingFacePerplexityProvider` |
 | `perplexity-api` | `openai` | `OpenAICompatibleEchoProvider` |
 | `textstat` | `textstat` | `readability` |
+| `image` | `pillow` | the saliency map in `render_narrative` |
 | `dotenv` | `python-dotenv` | loading API keys from a `.env` file |
 | `notebook` | the extras above that the notebooks use, plus `jupyter`, `shap`, `scikit-learn`, `pandas`, `dice-ml` | the notebooks in `notebooks/` |
 | `dev` | test, lint and type-check tools | development |

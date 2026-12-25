@@ -1,5 +1,5 @@
-Counterfactual helpers and input adapters
-=========================================
+Counterfactual helpers, input adapters and display
+==================================================
 
 .. autosummary::
    :toctree: generated
@@ -11,3 +11,5 @@ Counterfactual helpers and input adapters
    xains.counterfactuals.CounterfactualScenario
    xains.counterfactuals.changed_features
    xains.counterfactuals.ChangedFeature
+   xains.render_narrative
+   xains.NarrativeView
