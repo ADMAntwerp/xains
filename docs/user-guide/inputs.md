@@ -177,7 +177,8 @@ feature-importance explanation with the segments as features.
 Compute the map and the segments upstream. Any saliency method works, and so does any source of
 segments, as long as each segment has a name. The paper uses
 [DINO-X](https://arxiv.org/abs/2411.14347), an open-set model. It looks for the names it is
-given, or finds and names the objects itself when it is given none.
+given, or finds and names the objects itself when it is given none. The segments in the
+{doc}`tutorial <../tutorials/generated/segment_attribution_narratives>` are from an LLM.
 
 The example assumes a 2-D map `saliency` for the predicted class, a mask of the same shape for
 each segment, and an LLM provider `llm`. Maps and masks can be NumPy arrays or PyTorch tensors.

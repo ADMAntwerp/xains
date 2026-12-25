@@ -78,14 +78,15 @@ image = [
 openai = [
     "openai>=1.30,<2",
 ]
-# Everything the three notebooks in notebooks/ import or use.
+# Everything the four notebooks in notebooks/ import or use.
 notebook = [
-    "xains[anthropic,openai,narrativity,dotenv]",
+    "xains[anthropic,openai,narrativity,image,dotenv]",
     "jupyter>=1.1,<2",
     "shap>=0.46,<1",
     "scikit-learn>=1.5,<2",
     "pandas>=2.2,<3",
     "dice-ml>=0.12,<1",
+    "huggingface-hub>=0.34,<3",
 ]
 dotenv = [
     "python-dotenv>=1.0",

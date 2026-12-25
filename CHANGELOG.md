@@ -28,6 +28,11 @@ While `0.y.z`, minor versions may contain breaking changes.
   saliency map. Jupyter displays the `NarrativeView` it returns, and other code
   can take the parts: `text`, `image`, `saliency` and `html`. The new `image`
   extra installs Pillow, which colours the map. ADR 0048.
+- Tutorial notebook `notebooks/segment_attribution_narratives.ipynb`, which
+  turns the saliency maps of two ImageNet photos into narratives and grades
+  them. It downloads the photos when it runs, because ImageNet shares its photos
+  for non-commercial research and education only. The `notebook` extra now also
+  installs `huggingface-hub` and `pillow`.
 
 ## [0.3.0] - 2026-12-21
 

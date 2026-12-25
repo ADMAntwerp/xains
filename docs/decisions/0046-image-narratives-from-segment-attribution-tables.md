@@ -11,7 +11,7 @@ The image types exist (ADR 0003), but nothing builds an `ImageExplanationRequest
 
 ## Rationale
 - Averaging given pixel scores aggregates an attribution rather than computing one, so the adapter stays within ADR 0001. The saliency method and the segmentation model both run upstream.
-- Any source of segments fits a mapping from name to mask, as long as each segment has a name. The paper uses an open-set segmentation model, and masks can also be drawn by hand. Segments may overlap, which a label map cannot express.
+- Any source of segments fits a mapping from name to mask, as long as each segment has a name. The paper uses an open-set segmentation model, the tutorial an LLM, and masks can also be drawn by hand. Segments may overlap, which a label map cannot express.
 - The mean does not grow with the size of a segment, as a sum would.
 - The paper takes the absolute value of each mean. The adapter keeps the sign, because a narrative has to say which segments count against the prediction. The template orders the segments by absolute value, so their ranking is that of the paper.
 - `RegionContribution.description` already holds "a caption or semantic label for the region", so the types need no new field.
@@ -22,6 +22,7 @@ The image types exist (ADR 0003), but nothing builds an `ImageExplanationRequest
 - The adapter raises `ValueError` for an empty segment name, for a mask that has no pixels, another shape than the map or more than one nonzero value, and for a mean that is not finite. In a soft mask or a label map the nonzero pixels are not the segment, so their mean would be silently wrong. A caller whose segmentation model did not find a segment leaves it out.
 - `Explainer` rejects an image schema with a counterfactual mode when it is created, because no template or metric covers a counterfactual image. It still rejects text and graph schemas.
 - `select_top_contributions` also accepts region contributions. The tabular prompts are byte-identical.
+- The tutorial notebook downloads its photos when it runs, unlike the stored sample of ADR 0010. The photos are from ImageNet, which shares them for non-commercial research and education only, so neither the repository nor the notebook's stored outputs hold a copy.
 
 ## Rejected alternatives
 - **Compute the saliency map or the segments in the library.** Rejected: that runs a model, which ADR 0001 rules out.
@@ -35,6 +36,7 @@ The image types exist (ADR 0003), but nothing builds an `ImageExplanationRequest
 - Hinns, J., & Martens, D. (2025). Aggregating Local Saliency Maps for Semi-Global Explainable Image Classification. arXiv:2506.23247.
 - ADR 0001 - scope boundary.
 - ADR 0003 - data model (the image types).
+- ADR 0010 - notebooks with stored data and outputs.
 - ADR 0045 - coverage counts the top-k attributions (the shared selection helper).
 - ADR 0047 - grading of image narratives.
 - `src/xains/explainer.py` - the checks in `Explainer.__init__`.
