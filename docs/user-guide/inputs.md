@@ -1,7 +1,8 @@
 # Building requests
 
 `xains` never computes attributions or counterfactuals. You run the explainer, then pass its
-output to `xains` as plain data in a {class}`~xains.TabularExplanationRequest`.
+output to `xains` as plain data in a {class}`~xains.TabularExplanationRequest`, or in an
+{class}`~xains.ImageExplanationRequest` for an image.
 
 The code on this page is not executed when the documentation is built. It assumes a fitted
 binary classifier `model` with classes 0 and 1, a pandas DataFrame `X` of the features the
@@ -163,3 +164,85 @@ The numeric checks in {func}`~xains.value_faithfulness` and
 {func}`~xains.metrics.change_fidelity` compare values only when they are Python `int` or
 `float`. `numpy.int64` is neither, so convert NumPy scalars, as `to_python` does above.
 `DataFrame.to_dict()`, `Series.to_dict()` and `ndarray.tolist()` already return Python values.
+
+## Segment attribution for images
+
+A saliency map, such as one from Grad-CAM, is a feature-importance explanation whose features
+are the pixels of an image. A narrative cannot name pixels, so
+{func}`~xains.integrations.from_saliency_map` also takes named segments. It averages the map
+over each segment and emits one {class}`~xains.RegionContribution` per segment. Together they
+are the image's segment attribution table (SAT) {cite:p}`hinns2025aggregating`, a
+feature-importance explanation with the segments as features.
+
+Compute the map and the segments upstream. Any saliency method works, and so does any source of
+segments, as long as each segment has a name. The paper uses
+[DINO-X](https://arxiv.org/abs/2411.14347), an open-set model. It looks for the names it is
+given, or finds and names the objects itself when it is given none. The segments in the
+{doc}`tutorial <../tutorials/generated/segment_attribution_narratives>` are from an LLM.
+
+The example assumes a 2-D map `saliency` for the predicted class, a mask of the same shape for
+each segment, and an LLM provider `llm`. Maps and masks can be NumPy arrays or PyTorch tensors.
+
+```python
+from xains.integrations import from_saliency_map
+from xains.prompts import SegmentAttributionImagePromptTemplate
+
+image_schema = xains.DatasetSchema(
+    modality=xains.Modality.IMAGE,
+    name="photos",
+    description="Photos of one object each.",
+    target=xains.TargetSchema(
+        name="object",
+        description="The object in the photo.",
+        classes={0: "golf ball", 1: "parachute"},
+    ),
+    image_spec=xains.ImageSpec(height=224, width=224),
+)
+request = from_saliency_map(
+    saliency,
+    {"ball": ball_mask, "grass around the ball": grass_mask},
+    xains.Prediction(predicted_class=0),
+    "golf.png",
+)
+explainer = xains.Explainer(
+    schema=image_schema,
+    generator=xains.LLMNarrativeGenerator(
+        prompt_template=SegmentAttributionImagePromptTemplate(), llm=llm
+    ),
+    judge_llm=llm,
+)
+result = explainer.explain(request)
+```
+
+The narrative is graded like a tabular one, see {doc}`grading`.
+
+- The LLM does not see the image. A segment's name is all it learns about the segment, so
+  `"grass around the ball"` works better than `"segment 2"`.
+- Each segment needs a name of its own. When a model finds two objects with the same name, join
+  their masks with `mask_a | mask_b` or tell the names apart, as in `"left ball"`. Otherwise the
+  mapping keeps only the last mask.
+- The nonzero pixels of a mask belong to the segment, so threshold a soft mask first. A label
+  map becomes masks with `{name: label_map == label for label, name in label_names.items()}`.
+  Leave out the labels that do not occur in it, because a mask without pixels raises an error.
+- Keep the signs of the map, so that segments that count against the prediction get a negative
+  mean. The paper takes the absolute value of each mean, which ranks the segments the same way.
+
+### Show the narrative
+
+{func}`~xains.render_narrative` returns a view that Jupyter shows when it is the last line of a
+cell. The narrative is always there, the image and the saliency map only when you pass them.
+Here `photo` is the image as a Pillow image. Colouring the map needs the `image` extra.
+
+```python
+xains.render_narrative(result.text)
+xains.render_narrative(result.text, image=photo, saliency=saliency)
+```
+
+For a page or a figure of your own, take the parts of the view:
+
+```python
+view = xains.render_narrative(result.text, image=photo, saliency=saliency)
+view.text  # the narrative
+view.saliency.save("map.png")  # the coloured map, a Pillow image like view.image
+view.html  # the whole view as HTML, with the pictures inside
+```

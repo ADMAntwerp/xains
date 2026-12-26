@@ -16,7 +16,7 @@ from xains.metrics.fidelity import (
     value_faithfulness,
 )
 from xains.schema import DatasetSchema
-from xains.types import TabularExplanationRequest
+from xains.types import ImageExplanationRequest, TabularExplanationRequest
 
 # Default ``k`` for coverage: the number of contributions a prompt shows under
 # the default ExplanationConfig, read from the model so the two cannot drift.
@@ -49,7 +49,7 @@ EXTRACTION_GRADE_DIRECTIONS: dict[str, str] = {
 
 def grade_extraction(
     extraction: NarrativeExtraction,
-    request: TabularExplanationRequest,
+    request: TabularExplanationRequest | ImageExplanationRequest,
     schema: DatasetSchema,
     narrative_text: str,
     k: int = _DEFAULT_TOP_K,
@@ -59,6 +59,10 @@ def grade_extraction(
     ``k`` is forwarded to :func:`coverage`. Pass the ``top_k_features`` the
     narrative was generated with. The default is 5, the default
     ``ExplanationConfig.top_k_features``.
+
+    For an image the segments of the request take the place of features.
+    ``value_faithfulness`` is then ``None``, because a segment has no value
+    (ADR 0047).
     """
     return ExtractionGrades(
         sign_faithfulness=sign_faithfulness(extraction, request),

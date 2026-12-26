@@ -14,13 +14,17 @@ a human audience. Also evaluate the quality of that verbalization.
 
 **In.**
 - Instance-level explanations (not global).
-- Tabular data, end to end. Request types for text, image and graph (GNN) exist
-  as experimental placeholders, and `Explainer` rejects them.
+- Tabular data, end to end, and feature-importance explanations for images, given
+  as the attributions of named segments (ADRs 0046 and 0047). Request types for
+  text and graph (GNN) exist as experimental placeholders, and `Explainer`
+  rejects them.
 - Feature-importance and counterfactual explanations, alone or combined in one
   narrative. Contrastive explanations ("why class A, not B") are not supported
   yet: requests accept `contrast_class`, but nothing uses it.
 - Evaluation: verbalization fidelity (LLM-as-judge), readability, narrativity
   metrics (incl. perplexity via pluggable providers).
+- A view of a narrative with its image and saliency map, for notebooks and as
+  parts for other code (ADR 0048).
 
 **Out (permanently, by design).**
 - Model training, inference.
@@ -96,10 +100,10 @@ vLLM, LM Studio), `LocalModelProvider` (in-process `transformers`) and
 ABC `PromptTemplate.render(request, schema, config) -> (system, user)`.
 
 Concrete: `FeatureImportanceTabularPromptTemplate`,
-`CounterfactualTabularPromptTemplate`, `HybridTabularPromptTemplate` and
-`EchoPromptTemplate` (renders the full request as JSON, for testing). Templates
-for contrastive explanations and for the text, image and graph modalities are
-not implemented.
+`CounterfactualTabularPromptTemplate`, `HybridTabularPromptTemplate`,
+`SegmentAttributionImagePromptTemplate` and `EchoPromptTemplate` (renders the
+full request as JSON, for testing). Templates for contrastive explanations and
+for the text and graph modalities are not implemented.
 
 ## 8. Explainer (Orchestrator)
 
@@ -124,6 +128,8 @@ Adapter pattern. Named by **input shape**, not by upstream library:
 - `from_feature_importance(...)` → accepts SHAP, LIME, sklearn
   `feature_importances_`, permutation importance, integrated gradients,
   anything reducible to a signed scalar per feature.
+- `from_saliency_map(...)` → image. Averages a saliency map over named segments
+  into a segment attribution table (SAT).
 - `from_token_importance(...)` → text. Not implemented.
 - `from_region_importance(...)` → image. Not implemented.
 - `from_graph_importance(...)` → graph (node mask + edge mask). Not implemented.
@@ -131,10 +137,11 @@ Adapter pattern. Named by **input shape**, not by upstream library:
   Not implemented. A counterfactual is passed directly as one
   `TabularCounterfactual` per request.
 
-Only `from_feature_importance` exists. It lives in
-`xains/integrations/feature_importance.py` and takes plain Python mappings, so
-it needs no upstream package. A future adapter that does would import it lazily,
-with a clear `ImportError` if it is missing.
+Only `from_feature_importance` and `from_saliency_map` exist. They live in
+`xains/integrations/`. The first takes plain Python mappings and the second
+NumPy arrays or PyTorch tensors without importing either, so they need no
+upstream package. A future adapter that does would import it lazily, with a
+clear `ImportError` if it is missing.
 
 ## 10. Evaluation
 
@@ -142,11 +149,12 @@ Two axes:
 
 - **Verbalization fidelity** (does the text match the provided explanation?).
   A judge LLM extracts the narrative's claims and resolves each mentioned
-  feature to a schema name. Deterministic metrics then compare the claims with
-  the request: sign, value, rank, coverage and unresolved mentions for
-  attributions, and change fidelity, coverage and invented features for a
-  counterfactual. One rule-based check, `class_name_mentioned`, tests that the
-  predicted class label appears in the text.
+  feature to a schema name, or to a segment name for an image. Deterministic
+  metrics then compare the claims with the request: sign, value, rank, coverage
+  and unresolved mentions for attributions, and change fidelity, coverage and
+  invented features for a counterfactual. One rule-based check,
+  `class_name_mentioned`, tests that the predicted class label appears in the
+  text.
 - **Narrativity** (the seven metrics of Cedro & Martens 2026, built from
   perplexity, distinct bigrams, type-token ratio, verbs, connectives and
   cause-effect markers), plus Flesch readability.

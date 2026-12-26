@@ -9,6 +9,31 @@ While `0.y.z`, minor versions may contain breaking changes.
 
 ## [Unreleased]
 
+### Added
+- Narratives of feature-importance explanations for images. The explanation is
+  a pre-computed saliency map. `xains.integrations.from_saliency_map` averages
+  it over named segments and returns an `ImageExplanationRequest` whose
+  contributions are the image's segment attribution table (SAT).
+  `xains.prompts.SegmentAttributionImagePromptTemplate` renders it for an LLM
+  that does not see the image. `Explainer` accepts image schemas in
+  `"feature_importance"` mode. ADR 0046.
+- Verbalization-fidelity grades for these narratives.
+  `extract_narrative_claims`, `grade_extraction` and the feature-importance
+  metrics also accept an `ImageExplanationRequest`, whose segments then take the
+  place of the features. The new property `RegionContribution.name` returns the
+  `description`, or raises when there is none. `ImageExplanationRequest` no
+  longer accepts two regions with the same `description`, because claims are
+  keyed by it. ADR 0047.
+- `xains.render_narrative` shows a narrative with or without its image and
+  saliency map. Jupyter displays the `NarrativeView` it returns, and other code
+  can take the parts: `text`, `image`, `saliency` and `html`. The new `image`
+  extra installs Pillow, which colours the map. ADR 0048.
+- Tutorial notebook `notebooks/segment_attribution_narratives.ipynb`, which
+  turns the saliency maps of two ImageNet photos into narratives and grades
+  them. It downloads the photos when it runs, because ImageNet shares its photos
+  for non-commercial research and education only. The `notebook` extra now also
+  installs `huggingface-hub` and `pillow`.
+
 ## [0.3.0] - 2026-12-21
 
 ### Changed (BREAKING)

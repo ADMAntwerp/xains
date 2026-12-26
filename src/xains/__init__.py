@@ -8,6 +8,7 @@ for the architectural overview.
 from importlib.metadata import PackageNotFoundError, version
 
 from xains.config import ExplanationConfig
+from xains.display import NarrativeView, render_narrative
 from xains.explainer import Explainer
 from xains.generation import (
     GenerationResult,
@@ -134,6 +135,7 @@ __all__ = [
     "Modality",
     "NarrativeExtraction",
     "NarrativeGenerator",
+    "NarrativeView",
     "NarrativityGrades",
     "NodeContribution",
     "OpenAICompatibleEchoProvider",
@@ -169,6 +171,7 @@ __all__ = [
     "rank_correlation",
     "readability",
     "render_grades",
+    "render_narrative",
     "sign_faithfulness",
     "ttcpr",
     "value_faithfulness",

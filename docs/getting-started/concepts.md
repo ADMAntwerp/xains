@@ -93,9 +93,9 @@ measure.
 
 ## Supported data
 
-Tabular data is supported end to end. The text, image and graph types
-({class}`~xains.TextExplanationRequest`, {class}`~xains.ImageExplanationRequest`,
+Tabular data is supported end to end, and images in `"feature_importance"` mode. For an
+image the explanation is a saliency map averaged over named segments, see
+{doc}`../user-guide/inputs`. The text and graph types ({class}`~xains.TextExplanationRequest`,
 {class}`~xains.GraphExplanationRequest` and their contribution, counterfactual and spec types)
 are experimental placeholders without templates, extraction or metrics.
-{class}`~xains.Explainer` raises `NotImplementedError` for a schema whose modality is not
-tabular.
+{class}`~xains.Explainer` raises `NotImplementedError` for their schemas.

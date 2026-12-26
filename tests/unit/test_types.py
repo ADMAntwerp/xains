@@ -71,6 +71,17 @@ class TestContributionDiscriminator:
             self.adapter.validate_python({"type": "junk", "importance": 0.1})
 
 
+class TestRegionContribution:
+    def test_name_is_the_description(self) -> None:
+        assert RegionContribution(region_id=0, description="heart", importance=0.5).name == "heart"
+
+    @pytest.mark.parametrize("missing", [None, ""])
+    def test_name_without_a_description_raises(self, missing: str | None) -> None:
+        c = RegionContribution(region_id=7, description=missing, importance=0.5)
+        with pytest.raises(ValueError, match="region_id=7"):
+            _ = c.name
+
+
 class TestTabularExplanationRequest:
     def test_valid(self) -> None:
         r = TabularExplanationRequest(
@@ -121,6 +132,29 @@ class TestTabularExplanationRequest:
                 contributions=[TabularContribution(name="x", value=1, importance=0.5)],
                 counterfactuals=[],  # type: ignore[call-arg]  # field no longer exists
             )
+
+
+class TestImageExplanationRequest:
+    @staticmethod
+    def _request(*descriptions: str | None) -> ImageExplanationRequest:
+        return ImageExplanationRequest(
+            image_path="photo.png",
+            prediction=Prediction(predicted_class=0),
+            contributions=[
+                RegionContribution(region_id=i, description=description, importance=0.5)
+                for i, description in enumerate(descriptions)
+            ],
+        )
+
+    @pytest.mark.parametrize("missing", [None, ""])
+    def test_regions_may_go_without_a_description(self, missing: str | None) -> None:
+        r = self._request("left tree", "right tree", missing, missing)
+        assert len(r.contributions) == 4
+
+    def test_regions_that_share_a_description_rejected(self) -> None:
+        """Claims are keyed by description, so one region would silently replace the other."""
+        with pytest.raises(ValidationError, match=r"share a description: \['sky', 'tree'\]"):
+            self._request("tree", "sky", "tree", "road", "sky")
 
 
 class TestExplanationRequestDiscriminator:

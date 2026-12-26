@@ -13,6 +13,7 @@ from xains.prompts.counterfactual_tabular import CounterfactualTabularPromptTemp
 from xains.prompts.echo import EchoPromptTemplate
 from xains.prompts.feature_importance_tabular import FeatureImportanceTabularPromptTemplate
 from xains.prompts.hybrid_tabular import HybridTabularPromptTemplate
+from xains.prompts.segment_attribution_image import SegmentAttributionImagePromptTemplate
 
 __all__ = [
     "CounterfactualTabularPromptTemplate",
@@ -20,4 +21,5 @@ __all__ = [
     "FeatureImportanceTabularPromptTemplate",
     "HybridTabularPromptTemplate",
     "PromptTemplate",
+    "SegmentAttributionImagePromptTemplate",
 ]

@@ -75,9 +75,8 @@ class TargetSchema(BaseModel):
 class TextSpec(BaseModel):
     """Text-modality metadata (experimental).
 
-    The text, image and graph types are experimental. :class:`~xains.Explainer`
-    does not support them yet and raises ``NotImplementedError`` for a schema
-    that is not tabular. Only tabular data is supported end to end.
+    The text and graph types are experimental. :class:`~xains.Explainer` does not
+    support them yet and raises ``NotImplementedError`` for their schemas.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -87,12 +86,7 @@ class TextSpec(BaseModel):
 
 
 class ImageSpec(BaseModel):
-    """Image-modality metadata (experimental).
-
-    The text, image and graph types are experimental. :class:`~xains.Explainer`
-    does not support them yet and raises ``NotImplementedError`` for a schema
-    that is not tabular. Only tabular data is supported end to end.
-    """
+    """Image-modality metadata."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -104,9 +98,8 @@ class ImageSpec(BaseModel):
 class GraphSpec(BaseModel):
     """Graph-modality metadata (experimental).
 
-    The text, image and graph types are experimental. :class:`~xains.Explainer`
-    does not support them yet and raises ``NotImplementedError`` for a schema
-    that is not tabular. Only tabular data is supported end to end.
+    The text and graph types are experimental. :class:`~xains.Explainer` does not
+    support them yet and raises ``NotImplementedError`` for their schemas.
     """
 
     model_config = ConfigDict(extra="forbid")

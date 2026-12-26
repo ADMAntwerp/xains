@@ -1,11 +1,15 @@
 """Tests for xains.explainer."""
 
+import json
+
 import pytest
 
 from xains import (
     DatasetSchema,
     Explainer,
     ExplanationConfig,
+    ExplanationMode,
+    ImageExplanationRequest,
     LLMNarrativeGenerator,
     Prediction,
     TabularContribution,
@@ -16,7 +20,11 @@ from xains import (
     TemplatedNarrativeGenerator,
     TextExplanationRequest,
 )
-from xains.prompts import EchoPromptTemplate, FeatureImportanceTabularPromptTemplate
+from xains.prompts import (
+    EchoPromptTemplate,
+    FeatureImportanceTabularPromptTemplate,
+    SegmentAttributionImagePromptTemplate,
+)
 from xains.providers import MockLLMProvider
 from xains.providers.base import LLMResponse
 
@@ -45,20 +53,54 @@ def test_tabular_round_trip(
     assert result.latency_ms is not None and result.latency_ms >= 0.0
 
 
-@pytest.mark.parametrize("schema_fixture", ["text_schema", "image_schema", "graph_schema"])
-def test_non_tabular_schema_raises_at_construction(
+def test_image_round_trip(
+    image_schema: DatasetSchema, image_request: ImageExplanationRequest
+) -> None:
+    claim = {"rank": 1, "sign": 1, "narrative_name": "the opacity"}
+    claims = json.dumps({"features": {"Right lower lobe opacity": claim}})
+    llm = MockLLMProvider(responses=["The opacity points to Pneumonia.", claims])
+    explainer = Explainer(
+        schema=image_schema,
+        generator=LLMNarrativeGenerator(
+            prompt_template=SegmentAttributionImagePromptTemplate(), llm=llm
+        ),
+        judge_llm=llm,
+    )
+    result = explainer.explain(image_request)
+    assert result.text == "The opacity points to Pneumonia."
+    assert result.guardrails is not None and [g.passed for g in result.guardrails] == [True]
+    assert result.narrative_extraction is not None
+    assert list(result.narrative_extraction.features) == ["Right lower lobe opacity"]
+
+
+@pytest.mark.parametrize("mode", ["counterfactual", "feature_importance_counterfactual"])
+def test_image_schema_with_counterfactual_mode_raises_at_construction(
+    image_schema: DatasetSchema, mode: ExplanationMode
+) -> None:
+    llm = MockLLMProvider(responses=["ok"])
+    with pytest.raises(NotImplementedError, match=rf"only in 'feature_importance' mode.*'{mode}'"):
+        Explainer(
+            schema=image_schema,
+            generator=LLMNarrativeGenerator(prompt_template=EchoPromptTemplate(), llm=llm),
+            config=ExplanationConfig(mode=mode),
+            judge_llm=llm,
+        )
+
+
+@pytest.mark.parametrize("schema_fixture", ["text_schema", "graph_schema"])
+def test_unsupported_modality_raises_at_construction(
     schema_fixture: str, request: pytest.FixtureRequest
 ) -> None:
-    """Only 'tabular' works end to end. Other modalities fail in __init__, not in explain()."""
+    """Text and graph schemas fail in __init__, not in explain()."""
     schema = request.getfixturevalue(schema_fixture)
     llm = MockLLMProvider(responses=["ok"])
-    with pytest.raises(NotImplementedError, match=r"only the 'tabular' modality") as excinfo:
+    with pytest.raises(NotImplementedError, match=r"only the 'tabular' and 'image'") as excinfo:
         Explainer(
             schema=schema,
             generator=LLMNarrativeGenerator(prompt_template=EchoPromptTemplate(), llm=llm),
             judge_llm=llm,
         )
-    assert "text, image and graph types are experimental placeholders" in str(excinfo.value)
+    assert "text and graph types are experimental placeholders" in str(excinfo.value)
     assert llm._index == 0  # no LLM call was made
 
 

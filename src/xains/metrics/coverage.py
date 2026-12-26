@@ -1,11 +1,22 @@
 """Coverage and hallucination-count metrics."""
 
+from collections.abc import Sequence
+
 from xains.guardrails.types import NarrativeExtraction
 from xains.prompts._blocks import select_top_contributions
-from xains.types import TabularExplanationRequest
+from xains.types import (
+    ImageExplanationRequest,
+    RegionContribution,
+    TabularContribution,
+    TabularExplanationRequest,
+)
 
 
-def coverage(extraction: NarrativeExtraction, request: TabularExplanationRequest, k: int) -> float:
+def coverage(
+    extraction: NarrativeExtraction,
+    request: TabularExplanationRequest | ImageExplanationRequest,
+    k: int,
+) -> float:
     """Fraction of the top-k attributed features that the narrative resolved.
 
     ``top_k`` is the set of features the generator is shown: the ``k``
@@ -25,7 +36,8 @@ def coverage(extraction: NarrativeExtraction, request: TabularExplanationRequest
     """
     if k <= 0:
         raise ValueError(f"coverage: k must be >= 1; got {k}.")
-    top_k = {c.name for c in select_top_contributions(request.contributions, k)}
+    contributions: Sequence[TabularContribution | RegionContribution] = request.contributions
+    top_k = {c.name for c in select_top_contributions(contributions, k)}
     if not top_k:
         return 0.0
     resolved = sum(1 for name in top_k if name in extraction.features)

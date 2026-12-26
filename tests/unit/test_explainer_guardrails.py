@@ -232,11 +232,11 @@ def test_judge_llm_uses_supplied_provider_when_set(
 # ------------------------------------------------------ modality
 
 
-def test_non_tabular_schema_is_rejected_before_any_llm_call(text_schema: DatasetSchema) -> None:
+def test_unsupported_modality_is_rejected_before_any_llm_call(text_schema: DatasetSchema) -> None:
     """A text schema used to generate and then silently skip extraction. Now it fails in
     __init__, so neither the generator nor the judge is ever called."""
     llm = MockLLMProvider(responses=["This review is Positive overall."], model_name="gen")
-    with pytest.raises(NotImplementedError, match=r"only the 'tabular' modality"):
+    with pytest.raises(NotImplementedError, match=r"only the 'tabular' and 'image'"):
         Explainer(
             schema=text_schema,
             generator=LLMNarrativeGenerator(prompt_template=_FakePromptTemplate(), llm=llm),

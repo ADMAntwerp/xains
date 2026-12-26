@@ -27,7 +27,7 @@ from xains.guardrails.types import (
 )
 from xains.providers.base import LLMProvider, LLMResponse
 from xains.schema import DatasetSchema
-from xains.types import TabularExplanationRequest
+from xains.types import ImageExplanationRequest, TabularExplanationRequest
 
 _EXTRACTION_PROMPT_VERSION = "3"
 
@@ -110,22 +110,30 @@ Prompt version: {_EXTRACTION_PROMPT_VERSION}
 """
 
 
-def _build_user_prompt(text: str, request: TabularExplanationRequest, schema: DatasetSchema) -> str:
-    feature_lines: list[str] = []
-    if schema.features:
-        for f in schema.features:
+def _build_user_prompt(
+    text: str,
+    request: TabularExplanationRequest | ImageExplanationRequest,
+    schema: DatasetSchema,
+) -> str:
+    if isinstance(request, ImageExplanationRequest):
+        vocabulary = "image segments"
+        feature_lines = [f"- {c.name}" for c in request.contributions]
+        contrib_lines = [f"- {c.name}: importance={c.importance}" for c in request.contributions]
+    else:
+        vocabulary = "schema features"
+        feature_lines = []
+        for f in schema.features or []:
             unit = f" [{f.unit}]" if f.unit else ""
             feature_lines.append(f"- {f.name} ({f.dtype}){unit}: {f.description}")
+        contrib_lines = [
+            f"- {c.name}: value={c.value}, importance={c.importance}" for c in request.contributions
+        ]
     schema_block = "\n".join(feature_lines) if feature_lines else "(none)"
 
     label = schema.target.classes[request.prediction.predicted_class]
     pred_lines = [f"- predicted_class: {request.prediction.predicted_class} ({label})"]
     if request.prediction.probabilities is not None:
         pred_lines.append(f"- probabilities: {request.prediction.probabilities}")
-
-    contrib_lines = [
-        f"- {c.name}: value={c.value}, importance={c.importance}" for c in request.contributions
-    ]
 
     sign_block = (
         "## Sign convention\n"
@@ -143,7 +151,7 @@ def _build_user_prompt(text: str, request: TabularExplanationRequest, schema: Da
     )
 
     return (
-        "## Resolution vocabulary (schema features)\n"
+        f"## Resolution vocabulary ({vocabulary})\n"
         "Use these exact names as keys under `features`. Any mention you "
         "cannot confidently map to one of these names goes under "
         "`hallucinations` instead.\n\n"
@@ -185,11 +193,15 @@ def _failure_result(response: LLMResponse, raw: str) -> GuardrailResult:
 
 def extract_narrative_claims(
     text: str,
-    request: TabularExplanationRequest,
+    request: TabularExplanationRequest | ImageExplanationRequest,
     schema: DatasetSchema,
     judge_llm: LLMProvider,
 ) -> tuple[NarrativeExtraction | None, LLMResponse, GuardrailResult | None]:
     """Single LLM call → structured per-feature claims with schema resolution.
+
+    For an image the segments of the request take the place of the schema's
+    features, so claims are keyed by segment name (ADR 0047). Raises
+    ``ValueError`` for a segment without a ``description`` to name it by.
 
     Returns ``(extraction, response, failure)``:
 
@@ -219,7 +231,10 @@ def extract_narrative_claims(
     except ValidationError:
         return None, response, _failure_result(response, response.text)
 
-    schema_vocab = {f.name for f in schema.features} if schema.features else set()
+    if isinstance(request, ImageExplanationRequest):
+        schema_vocab = {c.name for c in request.contributions}
+    else:
+        schema_vocab = {f.name for f in schema.features} if schema.features else set()
     if any(name not in schema_vocab for name in parsed.features):
         return None, response, _failure_result(response, response.text)
 

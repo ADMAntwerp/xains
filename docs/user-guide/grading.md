@@ -36,7 +36,9 @@ The feature-importance judge gets the schema's features, the prediction with its
 and probabilities, every contribution's value and importance, and the narrative. It records
 the direction of each claim relative to the predicted class label, so a feature that makes
 the predicted class more likely is `+1` even when that class is an unfavorable outcome
-({doc}`ADR 0042 <../decisions/0042-anchor-extraction-sign-on-predicted-class-label>`).
+({doc}`ADR 0042 <../decisions/0042-anchor-extraction-sign-on-predicted-class-label>`). For an
+image it gets the name and importance of each segment instead of the features, and it does not
+see the image.
 
 The counterfactual judge gets the schema's features with their allowed categories, the
 predicted class and the narrative. It does not see the counterfactual, so it cannot fill in
@@ -123,6 +125,13 @@ Details:
   narrative was generated with. Coverage is 0.0 when the request has no contributions.
 - A mention of a schema feature that the request has no contribution for is resolved, so it
   is not a hallucination, and it affects no metric.
+
+### Segment attributions of images
+
+The narrative of an image's segment attributions is graded in the same way. The segments of
+the request take the place of the features, so claims are keyed by segment name and a mention
+of anything else is a hallucination. `value_faithfulness` is `None`, because a segment has no
+value ({doc}`ADR 0047 <../decisions/0047-grade-image-narratives-by-segment>`).
 
 ## Counterfactual metrics
 

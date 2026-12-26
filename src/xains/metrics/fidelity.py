@@ -10,7 +10,12 @@ from collections.abc import Sequence
 
 from xains.guardrails.types import NarrativeExtraction
 from xains.metrics.counterfactual_fidelity import _coerce_stated_number
-from xains.types import TabularContribution, TabularExplanationRequest
+from xains.types import (
+    ImageExplanationRequest,
+    RegionContribution,
+    TabularContribution,
+    TabularExplanationRequest,
+)
 
 
 def _sign_of(x: float) -> int:
@@ -27,13 +32,14 @@ def _is_numeric(x: object) -> bool:
 
 
 def _contribution_index(
-    request: TabularExplanationRequest,
-) -> dict[str, TabularContribution]:
+    request: TabularExplanationRequest | ImageExplanationRequest,
+) -> dict[str, TabularContribution | RegionContribution]:
     return {c.name: c for c in request.contributions}
 
 
 def sign_faithfulness(
-    extraction: NarrativeExtraction, request: TabularExplanationRequest
+    extraction: NarrativeExtraction,
+    request: TabularExplanationRequest | ImageExplanationRequest,
 ) -> float | None:
     """Fraction of resolved-feature claims whose narrative sign matches the
     sign of the contribution's importance.
@@ -58,7 +64,7 @@ def sign_faithfulness(
 
 def value_faithfulness(
     extraction: NarrativeExtraction,
-    request: TabularExplanationRequest,
+    request: TabularExplanationRequest | ImageExplanationRequest,
     atol: float = 1e-6,
 ) -> float | None:
     """Fraction of resolved-feature claims whose narrative value matches the
@@ -75,14 +81,15 @@ def value_faithfulness(
     in ADR 0034. Other strings, None, dict, or list values are skipped. The
     contribution side is not coerced and must be a real number.
 
-    ``None`` when no comparable numeric pairs exist.
+    ``None`` when no comparable numeric pairs exist. That is always so for an
+    image, because a segment has no value.
     """
     contribs = _contribution_index(request)
     correct = 0
     total = 0
     for name, claim in extraction.features.items():
         c = contribs.get(name)
-        if c is None:
+        if not isinstance(c, TabularContribution):
             continue
         stated = _coerce_stated_number(claim.value)
         if stated is None or not _is_numeric(c.value):
@@ -130,7 +137,8 @@ def _pearson(xs: Sequence[float], ys: Sequence[float]) -> float | None:
 
 
 def rank_correlation(
-    extraction: NarrativeExtraction, request: TabularExplanationRequest
+    extraction: NarrativeExtraction,
+    request: TabularExplanationRequest | ImageExplanationRequest,
 ) -> float | None:
     """Spearman rank correlation between narrative rank and ground-truth rank
     over resolved features common to extraction and request.

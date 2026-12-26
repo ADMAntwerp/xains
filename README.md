@@ -43,8 +43,9 @@ The core depends only on `pydantic`. Optional features come as extras:
 | `perplexity-hf` | `torch`, `transformers` | `HuggingFacePerplexityProvider` |
 | `perplexity-api` | `openai` | `OpenAICompatibleEchoProvider` |
 | `textstat` | `textstat` | `readability` |
+| `image` | `pillow` | the saliency map in `render_narrative` |
 | `dotenv` | `python-dotenv` | loading API keys from a `.env` file |
-| `notebook` | the extras above that the notebooks use, plus `jupyter`, `shap`, `scikit-learn`, `pandas`, `dice-ml` | the notebooks in `notebooks/` |
+| `notebook` | the extras above that the notebooks use, plus `jupyter`, `shap`, `scikit-learn`, `pandas`, `dice-ml`, `huggingface-hub` | the notebooks in `notebooks/` |
 | `dev` | test, lint and type-check tools | development |
 
 The quickstart below calls Claude, so it needs the `anthropic` extra:
@@ -192,6 +193,7 @@ These are the seven Cedro & Martens 2026 narrativity metrics. `scored_only=True`
 - **Feature-importance** ([`notebooks/feature_importance_narratives.ipynb`](notebooks/feature_importance_narratives.ipynb)): load German Credit, train a RandomForest, compute SHAP, generate the narrative, extract structured claims, and score verbalization fidelity and narrativity.
 - **Counterfactual** ([`notebooks/counterfactual_narratives.ipynb`](notebooks/counterfactual_narratives.ipynb)): generate a counterfactual with DiCE, verbalize it two ways, and score change-fidelity, coverage, and invented features.
 - **Hybrid** ([`notebooks/hybrid_narratives.ipynb`](notebooks/hybrid_narratives.ipynb)): compute both SHAP contributions and a DiCE counterfactual on one model's prediction, generate a two-section narrative, run dual extraction, and score both halves with `grade_hybrid`.
+- **Segment attribution** ([`notebooks/segment_attribution_narratives.ipynb`](notebooks/segment_attribution_narratives.ipynb)): load two ImageNet photos with their saliency maps and named segments, build the segment attribution tables, generate the narratives, score verbalization fidelity, and show a narrative with or without the photo and the map.
 
 ### API keys
 

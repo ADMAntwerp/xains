@@ -20,7 +20,7 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
-The project supports Python 3.11 through 3.14. Optional features live in extras and are not required for the core library: the LLM providers (`anthropic`, `openai`, `local`), the narrativity metrics (`narrativity`, `perplexity-hf`, `perplexity-api`, `textstat`), `dotenv` and `notebook`. The `dev` extra installs the test, lint and type-check tools and the optional packages the tests use.
+The project supports Python 3.11 through 3.14. Optional features live in extras and are not required for the core library: the LLM providers (`anthropic`, `openai`, `local`), the narrativity metrics (`narrativity`, `perplexity-hf`, `perplexity-api`, `textstat`), the display of saliency maps (`image`), `dotenv` and `notebook`. The `dev` extra installs the test, lint and type-check tools and the optional packages the tests use.
 
 ## Running the checks
 
